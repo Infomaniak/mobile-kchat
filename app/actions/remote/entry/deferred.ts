@@ -8,11 +8,12 @@ import {fetchRoles} from '@actions/remote/role';
 import {fetchScheduledPosts} from '@actions/remote/scheduled_post';
 import {fetchTeamsThreads, type MyTeamsRequest, updateCanJoinTeams} from '@actions/remote/team';
 import {syncTeamThreads} from '@actions/remote/thread';
-import {autoUpdateTimezone, updateAllUsersSince, type MyUserRequest} from '@actions/remote/user';
+import {autoUpdateTimezone, fetchTeamScheduledAbsences, updateAllUsersSince, type MyUserRequest} from '@actions/remote/user';
 import {Preferences} from '@constants';
 import DatabaseManager from '@database/manager';
 import {getTeammateNameDisplaySetting} from '@helpers/api/preference';
 import {processEntryModels, processEntryModelsForDeletion} from '@queries/servers/entry';
+import {getCurrentTeamId} from '@queries/servers/system';
 import {isDMorGM} from '@utils/channel';
 import {logError} from '@utils/log';
 import {processIsCRTEnabled} from '@utils/thread';
@@ -73,7 +74,11 @@ export async function restDeferredAppEntryActions(
         updateAllUsersSince(serverUrl, since, false, requestLabel);
         updateCanJoinTeams(serverUrl);
 
-        const {operator} = DatabaseManager.getServerDatabaseAndOperator(serverUrl);
+        const {database, operator} = DatabaseManager.getServerDatabaseAndOperator(serverUrl);
+        const currentTeamId = initialTeamId || await getCurrentTeamId(database);
+        if (currentTeamId) {
+            fetchTeamScheduledAbsences(serverUrl, currentTeamId);
+        }
         const teamMap = new Map(teamData.teams?.map((t) => [t.id, t]) || []);
         let mySortedTeams: Team[] = [];
         let myOtherSortedTeams: Team[] = [];

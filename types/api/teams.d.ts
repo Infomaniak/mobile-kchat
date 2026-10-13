@@ -11,6 +11,7 @@ type TeamMembership = {
     delete_at: number;
     scheme_user: boolean;
     scheme_admin: boolean;
+    scheduled_absence?: ScheduledAbsence | null;
 };
 
 type TeamMemberWithError = {

@@ -392,6 +392,48 @@ export async function fetchStatusByIds(serverUrl: string, userIds: string[], fet
     }
 }
 
+const SCHEDULED_ABSENCE_FETCH_PAGE_SIZE = 200;
+
+export async function fetchTeamScheduledAbsences(serverUrl: string, teamId: string) {
+    try {
+        const client = NetworkManager.getClient(serverUrl);
+        const {database, operator} = DatabaseManager.getServerDatabaseAndOperator(serverUrl);
+
+        const absences: Record<string, ScheduledAbsence | null> = {};
+        for (let page = 0; ; page++) {
+            // eslint-disable-next-line no-await-in-loop
+            const members = await client.getTeamMembers(teamId, page, SCHEDULED_ABSENCE_FETCH_PAGE_SIZE, {status: '1'});
+            for (const member of members) {
+                absences[member.user_id] = member.scheduled_absence ?? null;
+            }
+            if (members.length < SCHEDULED_ABSENCE_FETCH_PAGE_SIZE) {
+                break;
+            }
+        }
+
+        const usersToBatch: UserModel[] = [];
+        const usersInMap = await queryUsersById(database, Object.keys(absences)).fetch();
+        const byId = new Map(usersInMap.map((u) => [u.id, u]));
+        for (const user of byId.values()) {
+            const absence = absences[user.id] ?? null;
+            const current = user.scheduledAbsence;
+            if (current?.start !== absence?.start || current?.end !== absence?.end) {
+                user.prepareScheduledAbsence(absence);
+                usersToBatch.push(user);
+            }
+        }
+
+        if (usersToBatch.length) {
+            await operator.batchRecords(usersToBatch, 'fetchTeamScheduledAbsences');
+        }
+        return {absences};
+    } catch (error) {
+        logDebug('error on fetchTeamScheduledAbsences', getFullErrorMessage(error));
+        forceLogoutIfNecessary(serverUrl, error);
+        return {error};
+    }
+}
+
 let usersByIdBatch: {
     serverUrl: string;
     userIds: Set<string>;

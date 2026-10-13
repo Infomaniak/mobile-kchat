@@ -117,6 +117,9 @@ export default class UserModel extends Model implements UserModelInterface {
     /** status : The presence status for the user */
     @field('status') status!: string;
 
+    /** scheduled_absence : The scheduled absence (start/end timestamps) synced from the server, if any */
+    @json('scheduled_absence', safeParseJSON) scheduledAbsence!: ScheduledAbsence | null;
+
     /** username : The user's username */
     @field('username') username!: string;
 
@@ -167,6 +170,12 @@ export default class UserModel extends Model implements UserModelInterface {
     prepareStatus = (status: string) => {
         this.prepareUpdate((u) => {
             u.status = status;
+        });
+    };
+
+    prepareScheduledAbsence = (absence: ScheduledAbsence | null) => {
+        this.prepareUpdate((u) => {
+            u.scheduledAbsence = absence;
         });
     };
 

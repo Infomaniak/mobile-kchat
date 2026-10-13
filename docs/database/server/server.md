@@ -1,4 +1,4 @@
-# Server Database - Schema Version 19
+# Server Database - Schema Version 20
 # Please bump the version by 1, any time the schema changes.
 # Also, include the migration plan under app/database/migration/server,
 # update all models, relationships and types.
@@ -418,6 +418,7 @@ position string
 props string
 remote_id string NULL
 roles string
+scheduled_absence string NULL # stringify (ScheduledAbsence {start, end}), null when the user has no scheduled absence
 status string
 timezone string
 update_at number

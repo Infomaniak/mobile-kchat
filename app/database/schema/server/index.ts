@@ -46,7 +46,7 @@ import {
 } from './table_schemas';
 
 export const serverSchema: AppSchema = appSchema({
-    version: 11,
+    version: 12,
     tables: [
         CustomProfileFieldSchema,
         CustomProfileAttributeSchema,

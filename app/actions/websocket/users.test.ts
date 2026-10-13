@@ -13,7 +13,7 @@ import {queryChannelsByTypes, queryUserChannelsByTypes} from '@queries/servers/c
 import {deleteCustomProfileAttributesByFieldId} from '@queries/servers/custom_profile';
 import {queryDisplayNamePreferences} from '@queries/servers/preference';
 import {getConfig, getLicense} from '@queries/servers/system';
-import {getCurrentUser} from '@queries/servers/user';
+import {getCurrentUser, getUserById} from '@queries/servers/user';
 import TestHelper from '@test/test_helper';
 import * as logUtils from '@utils/log';
 
@@ -21,6 +21,7 @@ import {
     handleUserUpdatedEvent,
     handleUserTypingEvent,
     handleStatusChangedEvent,
+    handleScheduledAbsenceUpdatedEvent,
     userTyping,
     handleCustomProfileAttributesValuesUpdatedEvent,
     handleCustomProfileAttributesFieldUpdatedEvent,
@@ -299,6 +300,62 @@ describe('WebSocket Users Actions', () => {
 
             expect(setCurrentUserStatus).toHaveBeenCalledWith(serverUrl, 'online');
             jest.useRealTimers();
+        });
+    });
+
+    describe('handleScheduledAbsenceUpdatedEvent', () => {
+        it('should store the scheduled absence of the user', async () => {
+            const user = TestHelper.fakeUserModel({id: otherUserId, prepareScheduledAbsence: jest.fn()});
+            jest.mocked(getUserById).mockResolvedValue(user);
+
+            const msg = {
+                data: {
+                    user_id: otherUserId,
+                    scheduled_absence: {start: 1000, end: 2000},
+                },
+            } as WebSocketMessage;
+
+            const result = await handleScheduledAbsenceUpdatedEvent(serverUrl, msg);
+
+            expect(result).toBeNull();
+            expect(user.prepareScheduledAbsence).toHaveBeenCalledWith({start: 1000, end: 2000});
+            expect(batchRecords).toHaveBeenCalledWith([user], 'handleScheduledAbsenceUpdatedEvent');
+        });
+
+        it('should clear the scheduled absence when the payload is null', async () => {
+            const user = TestHelper.fakeUserModel({id: otherUserId, prepareScheduledAbsence: jest.fn()});
+            jest.mocked(getUserById).mockResolvedValue(user);
+
+            const msg = {
+                data: {
+                    user_id: otherUserId,
+                    scheduled_absence: null,
+                },
+            } as WebSocketMessage;
+
+            const result = await handleScheduledAbsenceUpdatedEvent(serverUrl, msg);
+
+            expect(result).toBeNull();
+            expect(user.prepareScheduledAbsence).toHaveBeenCalledWith(null);
+            expect(batchRecords).toHaveBeenCalledWith([user], 'handleScheduledAbsenceUpdatedEvent');
+        });
+
+        it('should log and exit when the user is not in the database', async () => {
+            jest.mocked(getUserById).mockResolvedValue(undefined);
+            const logDebugSpy = jest.spyOn(logUtils, 'logDebug').mockImplementation(() => {});
+
+            const msg = {
+                data: {
+                    user_id: otherUserId,
+                    scheduled_absence: null,
+                },
+            } as WebSocketMessage;
+
+            const result = await handleScheduledAbsenceUpdatedEvent(serverUrl, msg);
+
+            expect(result).toBeNull();
+            expect(logDebugSpy).toHaveBeenCalled();
+            expect(batchRecords).not.toHaveBeenCalled();
         });
     });
 

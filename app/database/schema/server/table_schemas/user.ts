@@ -25,6 +25,7 @@ export default tableSchema({
         {name: 'props', type: 'string'},
         {name: 'remote_id', type: 'string', isOptional: true},
         {name: 'roles', type: 'string'},
+        {name: 'scheduled_absence', type: 'string', isOptional: true},
         {name: 'status', type: 'string'},
         {name: 'timezone', type: 'string'},
         {name: 'update_at', type: 'number'},

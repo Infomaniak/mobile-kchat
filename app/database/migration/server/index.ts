@@ -29,10 +29,22 @@ const {
     USAGE,
     LIMIT,
     TEAM,
+    USER,
 } = MM_TABLES.SERVER;
 
 export default schemaMigrations({
     migrations: [
+        {
+            toVersion: 12,
+            steps: [
+                addColumns({
+                    table: USER,
+                    columns: [
+                        {name: 'scheduled_absence', type: 'string', isOptional: true},
+                    ],
+                }),
+            ],
+        },
         {
             toVersion: 11,
             steps: [

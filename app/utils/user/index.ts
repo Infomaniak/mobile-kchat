@@ -247,6 +247,28 @@ export function isCustomStatusExpired(user?: UserModel | UserProfile) {
     return currentTime.isSameOrAfter(expiryTime);
 }
 
+export function hasScheduledAbsence(user?: UserModel): boolean {
+    if (!user) {
+        return false;
+    }
+
+    const absence = user.scheduledAbsence;
+    if (absence && absence.end > Date.now()) {
+        return true;
+    }
+
+    const customStatus = getUserCustomStatus(user);
+    return Boolean(customStatus?.scheduled_absence && !isCustomStatusExpired(user));
+}
+
+export function getEffectiveStatus(user?: UserModel): string {
+    if (hasScheduledAbsence(user)) {
+        return General.ABSENCE;
+    }
+
+    return user?.status ?? General.OFFLINE;
+}
+
 export function confirmOutOfOfficeDisabled(intl: IntlShape, status: string, updateStatus: (status: string) => void) {
     let translatedStatus;
     switch (status) {

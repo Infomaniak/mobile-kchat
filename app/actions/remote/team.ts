@@ -6,6 +6,7 @@ import {DeviceEventEmitter} from 'react-native';
 
 import {removeUserFromTeam as localRemoveUserFromTeam} from '@actions/local/team';
 import {fetchScheduledPosts} from '@actions/remote/scheduled_post';
+import {fetchTeamScheduledAbsences} from '@actions/remote/user';
 import {PER_PAGE_DEFAULT} from '@client/rest/constants';
 import {Events} from '@constants';
 import DatabaseManager from '@database/manager';
@@ -463,6 +464,7 @@ export async function handleTeamChange(serverUrl: string, teamId: string): Promi
         // Fetch Groups + GroupTeams
         fetchGroupsForTeamIfConstrained(serverUrl, teamId);
         fetchScheduledPosts(serverUrl, teamId, false);
+        fetchTeamScheduledAbsences(serverUrl, teamId);
         return {};
     } finally {
         DeviceEventEmitter.emit(Events.TEAM_SWITCH, false);

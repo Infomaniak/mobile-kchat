@@ -23,7 +23,7 @@ import {handleLicenseChangedEvent, handleConfigChangedEvent} from './system';
 import * as teams from './teams';
 import {handleThreadUpdatedEvent, handleThreadReadChangedEvent, handleThreadFollowChangedEvent} from './threads';
 import {handleLimitationChanged} from './usage';
-import {handleUserUpdatedEvent, handleUserTypingEvent, handleStatusChangedEvent, handleCustomProfileAttributesValuesUpdatedEvent, handleCustomProfileAttributesFieldUpdatedEvent, handleCustomProfileAttributesFieldDeletedEvent} from './users';
+import {handleUserUpdatedEvent, handleUserTypingEvent, handleStatusChangedEvent, handleScheduledAbsenceUpdatedEvent, handleCustomProfileAttributesValuesUpdatedEvent, handleCustomProfileAttributesFieldUpdatedEvent, handleCustomProfileAttributesFieldDeletedEvent} from './users';
 
 export async function handleWebSocketEvent(serverUrl: string, msg: WebSocketMessage) {
     switch (msg.event) {
@@ -139,6 +139,9 @@ export async function handleWebSocketEvent(serverUrl: string, msg: WebSocketMess
 
         case WebsocketEvents.STATUS_CHANGED:
             handleStatusChangedEvent(serverUrl, msg);
+            break;
+        case WebsocketEvents.SCHEDULED_ABSENCE_UPDATED:
+            handleScheduledAbsenceUpdatedEvent(serverUrl, msg);
             break;
         case WebsocketEvents.TYPING:
             handleUserTypingEvent(serverUrl, msg);

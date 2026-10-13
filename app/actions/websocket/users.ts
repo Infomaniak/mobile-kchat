@@ -15,7 +15,7 @@ import {queryDisplayNamePreferences} from '@queries/servers/preference';
 import {getConfig, getLicense} from '@queries/servers/system';
 import {getCurrentUser, getUserById} from '@queries/servers/user';
 import {customProfileAttributeId} from '@utils/custom_profile_attribute';
-import {logError} from '@utils/log';
+import {logDebug, logError} from '@utils/log';
 import {displayUsername, isGuest} from '@utils/user';
 
 import type {Model} from '@nozbe/watermelondb';
@@ -164,6 +164,23 @@ export async function handleStatusChangedEvent(serverUrl: string, msg: WebSocket
 
         user.prepareStatus(newStatus);
         await operator.batchRecords([user], 'handleStatusChangedEvent');
+        return null;
+    } catch (error) {
+        return {error};
+    }
+}
+
+export async function handleScheduledAbsenceUpdatedEvent(serverUrl: string, msg: WebSocketMessage) {
+    try {
+        const {database, operator} = DatabaseManager.getServerDatabaseAndOperator(serverUrl);
+        const user = await getUserById(database, msg.data.user_id);
+        if (!user) {
+            logDebug(`[handleScheduledAbsenceUpdatedEvent] no user for ${msg.data.user_id} on ${serverUrl}`);
+            return null;
+        }
+
+        user.prepareScheduledAbsence(msg.data.scheduled_absence ?? null);
+        await operator.batchRecords([user], 'handleScheduledAbsenceUpdatedEvent');
         return null;
     } catch (error) {
         return {error};

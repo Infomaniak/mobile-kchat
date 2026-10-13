@@ -19,6 +19,7 @@ export default {
     AWAY: 'away' as const,
     ONLINE: 'online' as const,
     DND: 'dnd' as const,
+    ABSENCE: 'absence' as const,
     STATUS_COMMANDS: ['offline', 'away', 'online', 'dnd'],
     DEFAULT_CHANNEL: 'town-square',
     DM_CHANNEL: 'D' as const,
