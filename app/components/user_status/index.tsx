@@ -8,6 +8,8 @@ import {General} from '@constants';
 import {useTheme} from '@context/theme';
 import {changeOpacity} from '@utils/theme';
 
+import AbsenceIcon from './absence_icon';
+
 type UserStatusProps = {
     size?: number;
     status?: string;
@@ -15,6 +17,16 @@ type UserStatusProps = {
 
 const UserStatus = ({size = 6, status = General.OFFLINE}: UserStatusProps) => {
     const theme = useTheme();
+
+    if (status === General.ABSENCE) {
+        return (
+            <AbsenceIcon
+                size={size}
+                testID={`user_status.indicator.${status}`}
+            />
+        );
+    }
+
     let iconName;
     let iconColor;
     switch (status) {

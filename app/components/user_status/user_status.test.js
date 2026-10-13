@@ -4,7 +4,7 @@
 import React from 'react';
 
 import {General} from '@constants';
-import {renderWithIntlAndTheme} from '@test/intl-test-helper';
+import {renderWithIntlAndTheme, screen} from '@test/intl-test-helper';
 
 import UserStatus from './';
 
@@ -52,5 +52,38 @@ describe('UserStatus', () => {
         );
 
         expect(wrapper.toJSON()).toMatchSnapshot();
+    });
+
+    test('should match snapshot, absence status', () => {
+        const wrapper = renderWithIntlAndTheme(
+            <UserStatus
+                {...baseProps}
+                status={General.ABSENCE}
+            />,
+        );
+
+        expect(wrapper.toJSON()).toMatchSnapshot();
+    });
+
+    test('should render absence SVG with absence testID', () => {
+        renderWithIntlAndTheme(
+            <UserStatus
+                {...baseProps}
+                status={General.ABSENCE}
+            />,
+        );
+
+        const indicator = screen.getByTestId(`user_status.indicator.${General.ABSENCE}`);
+        expect(indicator).toBeOnTheScreen();
+        expect(indicator.props.fill).toBe('none');
+    });
+
+    test('should render offline indicator with offline testID by default', () => {
+        renderWithIntlAndTheme(
+            <UserStatus {...baseProps}/>,
+        );
+
+        const indicator = screen.getByTestId(`user_status.indicator.${General.OFFLINE}`);
+        expect(indicator).toBeOnTheScreen();
     });
 });

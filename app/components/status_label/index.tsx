@@ -66,10 +66,10 @@ const StatusLabel = ({status = General.OFFLINE, labelStyle}: StatusLabelProps) =
         case General.ONLINE:
             message = messages.setOnline;
             break;
-    }
-
-    if (status === General.OUT_OF_OFFICE) {
-        message = messages.setOoo;
+        case General.OUT_OF_OFFICE:
+        case General.ABSENCE:
+            message = messages.setOoo;
+            break;
     }
 
     return (

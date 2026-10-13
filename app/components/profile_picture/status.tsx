@@ -6,6 +6,7 @@ import {Platform, type StyleProp, View, type ViewStyle} from 'react-native';
 
 import UserStatus from '@components/user_status';
 import {makeStyleSheetFromTheme} from '@utils/theme';
+import {getEffectiveStatus} from '@utils/user';
 
 import type UserModel from '@typings/database/models/servers/user';
 
@@ -45,14 +46,15 @@ const Status = ({author, statusSize, statusStyle, theme}: Props) => {
         {borderRadius: statusSize / 2},
     ]), [statusSize, statusStyle, styles]);
     const isBot = author && (('isBot' in author) ? author.isBot : author.is_bot);
-    if (author?.status && !isBot) {
+    const effectiveStatus = author && 'scheduledAbsence' in author ? getEffectiveStatus(author) : author?.status;
+    if (effectiveStatus && !isBot) {
         return (
             <View
                 style={containerStyle}
             >
                 <UserStatus
                     size={statusSize}
-                    status={author.status}
+                    status={effectiveStatus}
                 />
             </View>
         );

@@ -1,0 +1,101 @@
+// Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
+// See LICENSE.txt for license information.
+
+import React from 'react';
+
+import {General, Preferences} from '@constants';
+import {renderWithIntlAndTheme, screen} from '@test/intl-test-helper';
+import TestHelper from '@test/test_helper';
+
+import Status from './status';
+
+describe('ProfilePicture Status', () => {
+    const baseProps = {
+        statusSize: 14,
+        theme: Preferences.THEMES.denim,
+    };
+
+    test('should render the absence indicator when the user model has an active scheduled absence', () => {
+        const author = TestHelper.fakeUserModel({
+            status: General.ONLINE,
+            scheduledAbsence: {
+                start: Date.now() - 1000,
+                end: Date.now() + 60_000,
+            },
+        });
+
+        renderWithIntlAndTheme(
+            <Status
+                {...baseProps}
+                author={author}
+            />,
+        );
+
+        expect(screen.getByTestId(`user_status.indicator.${General.ABSENCE}`)).toBeOnTheScreen();
+    });
+
+    test('should render the raw status when the scheduled absence has expired', () => {
+        const author = TestHelper.fakeUserModel({
+            status: General.ONLINE,
+            scheduledAbsence: {
+                start: Date.now() - 120_000,
+                end: Date.now() - 60_000,
+            },
+        });
+
+        renderWithIntlAndTheme(
+            <Status
+                {...baseProps}
+                author={author}
+            />,
+        );
+
+        expect(screen.getByTestId(`user_status.indicator.${General.ONLINE}`)).toBeOnTheScreen();
+    });
+
+    test('should render the raw status for a user model without scheduled absence', () => {
+        const author = TestHelper.fakeUserModel({
+            status: General.DND,
+        });
+
+        renderWithIntlAndTheme(
+            <Status
+                {...baseProps}
+                author={author}
+            />,
+        );
+
+        expect(screen.getByTestId(`user_status.indicator.${General.DND}`)).toBeOnTheScreen();
+    });
+
+    test('should pass the raw status through for a user profile', () => {
+        const author = TestHelper.fakeUser({
+            status: General.AWAY,
+        });
+
+        renderWithIntlAndTheme(
+            <Status
+                {...baseProps}
+                author={author}
+            />,
+        );
+
+        expect(screen.getByTestId(`user_status.indicator.${General.AWAY}`)).toBeOnTheScreen();
+    });
+
+    test('should not render a status for a bot', () => {
+        const author = TestHelper.fakeUserModel({
+            isBot: true,
+            status: General.ONLINE,
+        });
+
+        renderWithIntlAndTheme(
+            <Status
+                {...baseProps}
+                author={author}
+            />,
+        );
+
+        expect(screen.queryByTestId('user_status.indicator.online')).toBeNull();
+    });
+});
