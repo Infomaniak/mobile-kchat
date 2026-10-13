@@ -8,10 +8,12 @@ import {useServerUrl} from '@context/server';
 import {useAutocompleteDefaultAnimatedValues} from '@hooks/autocomplete';
 import {useDefaultHeaderHeight} from '@hooks/header';
 
+import AbsenceBanner from './absence_banner';
 import Archived from './archived';
 import DraftHandler from './draft_handler';
 import ReadOnly from './read_only';
 
+import type UserModel from '@typings/database/models/servers/user';
 import type {AvailableScreens} from '@typings/screens/navigation';
 
 const AUTOCOMPLETE_ADJUST = -5;
@@ -32,6 +34,8 @@ type Props = {
     location: AvailableScreens;
     onPostCreated?: (postId: string) => void;
     portalName?: string;
+    teammate?: UserModel;
+    teammateNameDisplay?: string;
 }
 
 function PostDraft({
@@ -51,6 +55,8 @@ function PostDraft({
     location,
     onPostCreated,
     portalName,
+    teammate,
+    teammateNameDisplay,
 }: Props) {
     const [value, setValue] = useState(message);
     const [cursorPosition, setCursorPosition] = useState(message.length);
@@ -128,6 +134,12 @@ function PostDraft({
 
     return (
         <>
+            {teammate && isChannelScreen && !rootId && !isSearch && (
+                <AbsenceBanner
+                    teammate={teammate}
+                    teammateNameDisplay={teammateNameDisplay}
+                />
+            )}
             {draftHandler}
             {autoComplete}
         </>
