@@ -145,6 +145,7 @@ describe('screens/user_profile/UserInfo', () => {
             email: 'user@example.com',
         } as UserModel,
         showCustomStatus: false,
+        showAbsence: false,
         showEmail: true,
         showLocalTime: true,
         showNickname: true,

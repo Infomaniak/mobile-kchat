@@ -7,6 +7,7 @@ import {fetchCustomProfileAttributes} from '@actions/remote/custom_profile';
 import {useServerUrl} from '@context/server';
 import {getUserCustomStatus, sortCustomProfileAttributes} from '@utils/user';
 
+import UserProfileAbsence from './absence';
 import CustomAttributes from './custom_attributes';
 import UserProfileCustomStatus from './custom_status';
 
@@ -15,6 +16,7 @@ import type {CustomAttribute, CustomAttributeSet} from '@typings/api/custom_prof
 
 type Props = {
     localTime?: string;
+    showAbsence: boolean;
     showCustomStatus: boolean;
     showEmail: boolean;
     showLocalTime: boolean;
@@ -29,6 +31,7 @@ const emptyList: CustomAttribute[] = []; /** avoid re-renders **/
 
 const UserInfo = ({
     localTime,
+    showAbsence,
     showCustomStatus,
     showEmail,
     showLocalTime,
@@ -65,6 +68,7 @@ const UserInfo = ({
 
     return (
         <>
+            {showAbsence && <UserProfileAbsence user={user}/>}
             {showCustomStatus && <UserProfileCustomStatus customStatus={customStatus!}/>}
             <CustomAttributes
                 nickname={showNickname ? user.nickname : undefined}
