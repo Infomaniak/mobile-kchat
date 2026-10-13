@@ -399,3 +399,9 @@ When using the `create-mr` skill, follow these rules:
 - **Template location**: `.gitlab/merge_request_templates/Default.md`
 - **Always load this template first** before building the MR description
 
+## Agent skills
+
+### Domain docs
+
+Single-context: `GLOSSARY.md` at the repo root + `docs/adr/` for decision records; both are created lazily by `/domain-modeling` when terms or decisions get resolved. Read them before exploring; see `docs/agents/domain.md`.
+
