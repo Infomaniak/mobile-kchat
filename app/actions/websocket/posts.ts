@@ -23,7 +23,7 @@ import {getIsCRTEnabled} from '@queries/servers/thread';
 import EphemeralStore from '@store/ephemeral_store';
 import NavigationStore from '@store/navigation_store';
 import {hasArrayChanged, isTablet} from '@utils/helpers';
-import {logWarning} from '@utils/log';
+import {logError, logWarning} from '@utils/log';
 import {isFromWebhook, isSystemMessage, shouldIgnorePost} from '@utils/post';
 
 import type {Model} from '@nozbe/watermelondb';
@@ -276,10 +276,14 @@ export async function handlePostEdited(serverUrl: string, msg: WebSocketMessage)
 }
 
 export async function handlePostDeleted(serverUrl: string, msg: WebSocketMessage) {
+    const post: Post | undefined = msg?.data?.post;
+    if (!post?.id) {
+        logWarning('handlePostDeleted: received a malformed websocket message without post data', msg);
+        return;
+    }
+
     try {
         const {database, operator} = DatabaseManager.getServerDatabaseAndOperator(serverUrl);
-
-        const post: Post = msg.data.post;
 
         const oldPost = await getPostById(database, post.id);
         if (!oldPost) {
@@ -329,8 +333,8 @@ export async function handlePostDeleted(serverUrl: string, msg: WebSocketMessage
         if (models.length) {
             await operator.batchRecords(models, 'handlePostDeleted');
         }
-    } catch {
-        // Do nothing
+    } catch (error) {
+        logError('handlePostDeleted: failed to handle the post_deleted event', error);
     }
 }
 

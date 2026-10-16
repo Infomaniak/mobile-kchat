@@ -22,6 +22,7 @@ import EphemeralStore from '@store/ephemeral_store';
 import NavigationStore from '@store/navigation_store';
 import TestHelper from '@test/test_helper';
 import {isTablet} from '@utils/helpers';
+import * as logUtils from '@utils/log';
 import {shouldIgnorePost} from '@utils/post';
 
 import {handleNewPostEvent, handlePostEdited, handlePostDeleted, handlePostUnread, handlePostAcknowledgementAdded, handlePostAcknowledgementRemoved} from './posts';
@@ -624,5 +625,63 @@ describe.skip('WebSocket Post Actions', () => {
             expect(mockedGetCurrentUserId).not.toHaveBeenCalled();
             expect(batchRecordsSpy).not.toHaveBeenCalled();
         });
+    });
+});
+
+describe('handlePostDeleted - malformed websocket messages', () => {
+    const deletedPost = {id: 'post1', channel_id: 'channel1', user_id: 'user1', root_id: '', reply_count: 1};
+    const msg = {
+        data: {
+            post: deletedPost,
+        },
+    } as WebSocketMessage;
+
+    beforeEach(async () => {
+        await DatabaseManager.init([serverUrl]);
+        jest.clearAllMocks();
+    });
+
+    afterEach(async () => {
+        await DatabaseManager.deleteServerDatabase(serverUrl);
+    });
+
+    it('should not throw and log a warning when the message has no data', async () => {
+        const logWarningSpy = jest.spyOn(logUtils, 'logWarning').mockImplementation(() => {});
+        const mockedGetPostById = jest.mocked(getPostById);
+        const mockedMarkPostAsDeleted = jest.mocked(markPostAsDeleted);
+
+        await handlePostDeleted(serverUrl, {} as WebSocketMessage);
+
+        expect(logWarningSpy).toHaveBeenCalledWith('handlePostDeleted: received a malformed websocket message without post data', {} as WebSocketMessage);
+        expect(mockedGetPostById).not.toHaveBeenCalled();
+        expect(mockedMarkPostAsDeleted).not.toHaveBeenCalled();
+    });
+
+    it('should not throw and log a warning when the message data has no post', async () => {
+        const logWarningSpy = jest.spyOn(logUtils, 'logWarning').mockImplementation(() => {});
+        const mockedGetPostById = jest.mocked(getPostById);
+        const mockedMarkPostAsDeleted = jest.mocked(markPostAsDeleted);
+
+        await handlePostDeleted(serverUrl, {data: {}} as WebSocketMessage);
+
+        expect(logWarningSpy).toHaveBeenCalledWith('handlePostDeleted: received a malformed websocket message without post data', {data: {}} as WebSocketMessage);
+        expect(mockedGetPostById).not.toHaveBeenCalled();
+        expect(mockedMarkPostAsDeleted).not.toHaveBeenCalled();
+    });
+
+    it('should log an error instead of silently swallowing a processing failure', async () => {
+        const logErrorSpy = jest.spyOn(logUtils, 'logError').mockImplementation(() => {});
+        const mockedGetPostById = jest.mocked(getPostById);
+        const mockedMarkPostAsDeleted = jest.mocked(markPostAsDeleted);
+        const operator = DatabaseManager.getServerDatabaseAndOperator(serverUrl).operator;
+        const batchRecordsSpy = jest.spyOn(operator, 'batchRecords').mockRejectedValue(new Error('batch failed'));
+
+        mockedGetPostById.mockResolvedValue(TestHelper.fakePostModel({id: 'post1'}));
+        mockedMarkPostAsDeleted.mockResolvedValue({model: TestHelper.fakePostModel({id: 'post1'})});
+
+        await handlePostDeleted(serverUrl, msg);
+
+        expect(batchRecordsSpy).toHaveBeenCalledWith(expect.anything(), 'handlePostDeleted');
+        expect(logErrorSpy).toHaveBeenCalledWith('handlePostDeleted: failed to handle the post_deleted event', expect.any(Error));
     });
 });
