@@ -1,4 +1,4 @@
-   {
+{
   "ai.actions": "Actions IA",
   "account.logout": "Se déconnecter",
   "account.logout_from": "Se déconnecter de {serverName}",
@@ -919,12 +919,10 @@
   "scheduled_post_options.confirm_button.processing.text": "Planification en cours",
   "scheduled_post_options.confirm_button.text": "Planifier le brouillon",
   "mobile.scheduled_absence.ongoing.dates": ", de retour le {returnDate}.",
-  "mobile.scheduled_absence.ongoing.prefix": "{name} : absence en cours",
   "mobile.scheduled_absence.profile.ongoing": "Absence en cours (de retour le {returnDate})",
   "mobile.scheduled_absence.profile.title": "Absence",
   "mobile.scheduled_absence.profile.upcoming": "Absence programmée (du {startDate} au {endDate})",
   "mobile.scheduled_absence.upcoming.dates": ", du {startDate} au {endDate}.",
-  "mobile.scheduled_absence.upcoming.prefix": "{name} : absence programmée",
   "scheduled_post.channel_archived": "Échec de l'envoi du message",
   "scheduled_post.channel_archived.message": "Vous ne pouvez pas publier dans un canal archivé.",
   "scheduled_post.channel_deactivated": "Échec de l'envoi du message",
@@ -1187,5 +1185,9 @@
   "infomaniak.no_team.discover_ksuite": "Découvrez kSuite",
   "screen.report_problem.enable_log_attachments": "Activer la pièce jointe des logs de l'app",
   "screen.report_problem.enable_log_attachments.description": "Afficher une option pour joindre les logs de l'app dans le menu de pièce jointe",
-  "screen.report_problem.logs.no_logs": "Aucun fichier de logs disponible"
+  "screen.report_problem.logs.no_logs": "Aucun fichier de logs disponible",
+  "mobile.scheduled_absence.ongoing.name_prefix": "{name} : ",
+  "mobile.scheduled_absence.ongoing.state": "absence en cours",
+  "mobile.scheduled_absence.upcoming.name_prefix": "{name} : ",
+  "mobile.scheduled_absence.upcoming.state": "absence programmée"
 }

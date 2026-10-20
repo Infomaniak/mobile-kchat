@@ -30,7 +30,8 @@ describe('components/post_draft/absence_banner/AbsenceBanner', () => {
         const {getByText, queryByTestId} = renderWithIntl(<AbsenceBanner teammate={user}/>);
 
         expect(queryByTestId('post_draft.absence_banner')).not.toBeNull();
-        expect(getByText('absent-user: currently out of office')).toBeTruthy();
+        expect(getByText('absent-user:')).toBeTruthy();
+        expect(getByText('currently out of office')).toBeTruthy();
         expect(getByText(formatOngoingDate(now + (3 * DAY)))).toBeTruthy();
     });
 
@@ -46,7 +47,8 @@ describe('components/post_draft/absence_banner/AbsenceBanner', () => {
         const {getByText, queryByTestId} = renderWithIntl(<AbsenceBanner teammate={user}/>);
 
         expect(queryByTestId('post_draft.absence_banner')).not.toBeNull();
-        expect(getByText('future-user: scheduled absence')).toBeTruthy();
+        expect(getByText('future-user:')).toBeTruthy();
+        expect(getByText('scheduled absence')).toBeTruthy();
         expect(getByText(formatUpcomingDate(start))).toBeTruthy();
         expect(getByText(formatUpcomingDate(end))).toBeTruthy();
     });
