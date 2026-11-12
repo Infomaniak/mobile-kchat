@@ -72,4 +72,27 @@ describe('screens/home/account/options/UserPresence', () => {
         expect(screen.getByTestId('user_status.indicator.circle_outline')).toBeOnTheScreen();
         expect(screen.queryByTestId('user_status.indicator.absence')).toBeNull();
     });
+
+    it('should render the plain outline icons in the status sheet when the current user has no absence', () => {
+        const currentUser = TestHelper.fakeUserModel({status: 'online'});
+
+        renderWithEverything(
+            <UserPresence currentUser={currentUser}/>,
+            {database, serverUrl: 'https://appv1.mattermost.com'},
+        );
+
+        jest.mocked(bottomSheet).mockClear();
+        fireEvent.press(screen.getByTestId('account.user_presence.option'));
+
+        const config = jest.mocked(bottomSheet).mock.calls[0][0];
+        renderWithEverything(<>{config.renderContent()}</>, {database, serverUrl: 'https://appv1.mattermost.com'});
+
+        expect(screen.getByTestId('user_status.indicator.check_outline')).toBeOnTheScreen();
+        expect(screen.getByTestId('user_status.indicator.minus_outline')).toBeOnTheScreen();
+        expect(screen.getByTestId('user_status.indicator.clock_outline')).toBeOnTheScreen();
+        expect(screen.getByTestId('user_status.indicator.circle_outline')).toBeOnTheScreen();
+        expect(screen.queryByTestId('user_status.indicator.absence')).toBeNull();
+        expect(screen.queryByTestId('user_status.indicator.absence_online')).toBeNull();
+        expect(screen.queryByTestId('user_status.indicator.absence_dnd')).toBeNull();
+    });
 });
