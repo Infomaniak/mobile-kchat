@@ -68,6 +68,8 @@ describe('screens/home/account/options/UserPresence', () => {
 
         expect(screen.getByTestId('user_status.indicator.absence_online')).toBeOnTheScreen();
         expect(screen.getByTestId('user_status.indicator.absence_dnd')).toBeOnTheScreen();
+        expect(screen.getByTestId('user_status.indicator.clock_outline')).toBeOnTheScreen();
+        expect(screen.getByTestId('user_status.indicator.circle_outline')).toBeOnTheScreen();
         expect(screen.queryByTestId('user_status.indicator.absence')).toBeNull();
     });
 });

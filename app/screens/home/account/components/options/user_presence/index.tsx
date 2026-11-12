@@ -10,6 +10,8 @@ import FormattedText from '@components/formatted_text';
 import SlideUpPanelItem, {ITEM_HEIGHT} from '@components/slide_up_panel_item';
 import StatusLabel from '@components/status_label';
 import UserStatusIndicator from '@components/user_status';
+import CircleOutlineIcon from '@components/user_status/circle_outline_icon';
+import ClockOutlineIcon from '@components/user_status/clock_outline_icon';
 import General from '@constants/general';
 import {useServerUrl} from '@context/server';
 import {useTheme} from '@context/theme';
@@ -117,6 +119,13 @@ const UserStatus = ({currentUser}: Props) => {
                         textStyles={styles.label}
                     />
                     <SlideUpPanelItem
+                        leftElement={isAbsent ? (
+                            <ClockOutlineIcon
+                                size={24}
+                                color={theme.awayIndicator}
+                                testID='user_status.indicator.clock_outline'
+                            />
+                        ) : undefined}
                         leftIcon='clock-outline'
                         leftIconStyles={{color: theme.awayIndicator}}
                         onPress={() => setUserStatus(AWAY)}
@@ -146,6 +155,13 @@ const UserStatus = ({currentUser}: Props) => {
                         textStyles={styles.label}
                     />
                     <SlideUpPanelItem
+                        leftElement={isAbsent ? (
+                            <CircleOutlineIcon
+                                size={24}
+                                color={changeOpacity('#B8B8B8', 0.64)}
+                                testID='user_status.indicator.circle_outline'
+                            />
+                        ) : undefined}
                         leftIcon='circle-outline'
                         leftIconStyles={{color: changeOpacity('#B8B8B8', 0.64)}}
                         onPress={() => setUserStatus(OFFLINE)}
