@@ -4,9 +4,10 @@
 import React, {useMemo} from 'react';
 import {Platform, type StyleProp, View, type ViewStyle} from 'react-native';
 
+import {General} from '@constants';
 import UserStatus from '@components/user_status';
 import {makeStyleSheetFromTheme} from '@utils/theme';
-import {getEffectiveStatus} from '@utils/user';
+import {hasScheduledAbsence} from '@utils/user';
 
 import type UserModel from '@typings/database/models/servers/user';
 
@@ -46,15 +47,18 @@ const Status = ({author, statusSize, statusStyle, theme}: Props) => {
         {borderRadius: statusSize / 2},
     ]), [statusSize, statusStyle, styles]);
     const isBot = author && (('isBot' in author) ? author.isBot : author.is_bot);
-    const effectiveStatus = author && 'scheduledAbsence' in author ? getEffectiveStatus(author) : author?.status;
-    if (effectiveStatus && !isBot) {
+    const hasAbsenceField = Boolean(author && 'scheduledAbsence' in author);
+    const isAbsent = Boolean(author && 'scheduledAbsence' in author && hasScheduledAbsence(author));
+    const status = hasAbsenceField ? (author?.status ?? General.OFFLINE) : author?.status;
+    if (status && !isBot) {
         return (
             <View
                 style={containerStyle}
             >
                 <UserStatus
                     size={statusSize}
-                    status={effectiveStatus}
+                    status={status}
+                    isAbsent={isAbsent}
                 />
             </View>
         );

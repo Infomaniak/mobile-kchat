@@ -15,7 +15,7 @@ describe('ProfilePicture Status', () => {
         theme: Preferences.THEMES.denim,
     };
 
-    test('should render the absence indicator when the user model has an active scheduled absence', () => {
+    test('should render the combined online absence indicator when the user model has an active scheduled absence and is online', () => {
         const author = TestHelper.fakeUserModel({
             status: General.ONLINE,
             scheduledAbsence: {
@@ -31,7 +31,45 @@ describe('ProfilePicture Status', () => {
             />,
         );
 
-        expect(screen.getByTestId(`user_status.indicator.${General.ABSENCE}`)).toBeOnTheScreen();
+        expect(screen.getByTestId('user_status.indicator.absence_online')).toBeOnTheScreen();
+    });
+
+    test('should render the combined dnd absence indicator when the user model has an active scheduled absence and is dnd', () => {
+        const author = TestHelper.fakeUserModel({
+            status: General.DND,
+            scheduledAbsence: {
+                start: Date.now() - 1000,
+                end: Date.now() + 60_000,
+            },
+        });
+
+        renderWithIntlAndTheme(
+            <Status
+                {...baseProps}
+                author={author}
+            />,
+        );
+
+        expect(screen.getByTestId('user_status.indicator.absence_dnd')).toBeOnTheScreen();
+    });
+
+    test('should render the plain absence indicator when the user model has an active scheduled absence and is away', () => {
+        const author = TestHelper.fakeUserModel({
+            status: General.AWAY,
+            scheduledAbsence: {
+                start: Date.now() - 1000,
+                end: Date.now() + 60_000,
+            },
+        });
+
+        renderWithIntlAndTheme(
+            <Status
+                {...baseProps}
+                author={author}
+            />,
+        );
+
+        expect(screen.getByTestId('user_status.indicator.absence')).toBeOnTheScreen();
     });
 
     test('should render the raw status when the scheduled absence has expired', () => {
