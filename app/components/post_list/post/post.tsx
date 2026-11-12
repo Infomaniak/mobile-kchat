@@ -4,7 +4,6 @@
 import React, {Fragment, type ReactNode, useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {useIntl} from 'react-intl';
 import {Platform, type StyleProp, View, type ViewStyle, TouchableHighlight, type LayoutChangeEvent, TouchableOpacity} from 'react-native';
-import {KeyboardController} from 'react-native-keyboard-controller';
 
 import {removePost} from '@actions/local/post';
 import {showPermalink} from '@actions/remote/permalink';
@@ -30,6 +29,7 @@ import PerformanceMetricsManager from '@managers/performance_metrics_manager';
 import {openAsBottomSheet} from '@screens/navigation';
 import {buttonBackgroundStyle, buttonTextStyle} from '@utils/buttonStyles';
 import {hasJumboEmojiOnly} from '@utils/emoji/helpers';
+import {dismissKeyboard} from '@utils/keyboard';
 import {
     fromAutoResponder,
     isFromWebhook,
@@ -38,6 +38,7 @@ import {
     isPostPendingOrFailed,
     isSystemMessage,
 } from '@utils/post';
+import {endChannelSwitchSpan} from '@utils/sentry';
 import {changeOpacity, makeStyleSheetFromTheme} from '@utils/theme';
 import {isBot} from '@utils/user';
 
@@ -232,7 +233,7 @@ const Post = ({
     const handlePress = useCallback(() => {
         pressDetected.current = true;
 
-        KeyboardController.dismiss();
+        dismissKeyboard();
 
         if (post) {
             setTimeout(handlePostPress, 300);
@@ -318,6 +319,7 @@ const Post = ({
 
         PerformanceMetricsManager.finishLoad(location === 'thread' ? 'THREAD' : 'CHANNEL', serverUrl);
         PerformanceMetricsManager.endMetric('mobile_channel_switch', serverUrl);
+        endChannelSwitchSpan(post.channelId);
     });
 
     const onLayout = useCallback((e: LayoutChangeEvent) => {

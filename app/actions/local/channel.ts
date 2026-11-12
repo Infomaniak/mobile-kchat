@@ -302,7 +302,7 @@ export async function updateMyChannelFromWebsocket(serverUrl: string, channelMem
                 m.roles = channelMember.roles;
             });
             if (!prepareRecordsOnly) {
-                operator.batchRecords([member], 'updateMyChannelFromWebsocket');
+                await operator.batchRecords([member], 'updateMyChannelFromWebsocket');
             }
         }
         return {model: member};
@@ -322,7 +322,7 @@ export async function updateChannelInfoFromChannel(serverUrl: string, channel: C
         }],
         prepareRecordsOnly: true});
         if (!prepareRecordsOnly) {
-            operator.batchRecords(newInfo, 'updateChannelInfoFromChannel');
+            await operator.batchRecords(newInfo, 'updateChannelInfoFromChannel');
         }
         return {model: newInfo};
     } catch (error) {
@@ -496,21 +496,18 @@ export async function deletePostsForChannel(serverUrl: string, channelId: string
             return {models: []};
         }
 
+        // Note: intervals are cleared even when there are no posts left. A PostsInChannel
+        // row that no longer contains any post still wins postsInChannel[0] and hides the
+        // channel, so returning early here would leave the channel blank.
         const posts = await channel.posts.fetch();
-        if (!posts.length) {
-            return {models: []};
-        }
 
         const preparedPostsPromises = posts.map((post) => prepareDeletePost(post));
         const preparedPostsArrays = await Promise.all(preparedPostsPromises);
         const preparedModels: Model[] = preparedPostsArrays.flat();
 
-        const postsInChannel = await queryPostsInChannel(database, channelId);
-        if (postsInChannel.length) {
-            for (const postRange of postsInChannel) {
-                const preparedPostRanges = postRange.prepareDestroyPermanently();
-                preparedModels.push(preparedPostRanges);
-            }
+        const postsInChannel = await queryPostsInChannel(database, channelId).fetch();
+        for (const postRange of postsInChannel) {
+            preparedModels.push(postRange.prepareDestroyPermanently());
         }
 
         const threadPromises = posts.filter((post) => post.rootId === '').map((post) => {

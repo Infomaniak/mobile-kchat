@@ -25,6 +25,7 @@ import {useCollapsibleHeader} from '@hooks/header';
 import {useMountedRef, useRerender, useTransientRef} from '@hooks/utils';
 import {getCommonSystemValues} from '@queries/servers/system';
 import {navigateBack} from '@screens/navigation';
+import {callScreenRef} from '@store/call_screen_ref';
 import CallManager from '@store/CallManager';
 import {NavigationStore} from '@store/navigation_store';
 import {isDMorGM as isChannelDMorGM} from '@utils/channel';
@@ -64,8 +65,6 @@ export type CallScreenHandle = {
     toggleVideoMuted: (isMuted?: boolean) => void;
 };
 
-export const callScreenRef = React.createRef<CallScreenHandle>();
-
 type Props = PassedProps & InjectedProps
 
 /**
@@ -74,7 +73,9 @@ type Props = PassedProps & InjectedProps
  */
 const MINIMUM_CONFERENCE_DURATION = 2000; // ms
 
-const EDGES: Edge[] = ['bottom', 'left', 'right'];
+// iOS foldable inner displays report a trailing safe-area inset: render edge-to-edge and
+// let the shared Header compensate its right controls. Android cutout behavior unchanged.
+const EDGES: Edge[] = Platform.OS === 'ios' ? ['bottom', 'left'] : ['bottom', 'left', 'right'];
 
 const MuteButton = AudioMuteButton as unknown as ComponentType<{audioMuted: boolean; disabled: boolean; onPress: () => void}>;
 const VButton = VideoMuteButton as unknown as ComponentType<{videoMuted: boolean; disabled: boolean; onPress: () => void}>;

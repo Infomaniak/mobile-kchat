@@ -11,8 +11,7 @@ import ViewReactNativeStyleAttributes from 'react-native/Libraries/Components/Vi
 
 import setFontFamily from './app/utils/font_family';
 import {logInfo} from './app/utils/log';
-
-declare const global: { HermesInternal: null | {} };
+import {wrapSentryRoot} from './app/utils/sentry';
 
 ViewReactNativeStyleAttributes.scaleY = true;
 
@@ -34,18 +33,6 @@ if (__DEV__) {
 
 setFontFamily();
 
-if (global.HermesInternal) {
-    require('@formatjs/intl-getcanonicallocales/polyfill-force');
-    require('@formatjs/intl-locale/polyfill-force');
-    require('@formatjs/intl-pluralrules/polyfill-force');
-    require('@formatjs/intl-numberformat/polyfill-force');
-    require('@formatjs/intl-datetimeformat/polyfill-force');
-    require('@formatjs/intl-datetimeformat/add-all-tz');
-    require('@formatjs/intl-listformat/polyfill-force');
-    require('@formatjs/intl-relativetimeformat/polyfill-force');
-    require('@formatjs/intl-displaynames/polyfill-force');
-}
-
 if (Platform.OS === 'android') {
     const ShareExtension = require('./share_extension/index.tsx').default;
     AppRegistry.registerComponent('MattermostShare', () => ShareExtension);
@@ -66,4 +53,4 @@ export function App() {
     return <ExpoRoot context={ctx}/>;
 }
 
-AppRegistry.registerComponent('kChat', () => App);
+AppRegistry.registerComponent('kChat', () => wrapSentryRoot(App));

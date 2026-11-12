@@ -5,7 +5,7 @@ import {useIsFocused, useRoute} from '@react-navigation/native';
 import React, {useCallback, useEffect, useMemo, useState} from 'react';
 import {Freeze} from 'react-freeze';
 import {useIntl} from 'react-intl';
-import {DeviceEventEmitter, type ListRenderItemInfo, View} from 'react-native';
+import {DeviceEventEmitter, type ListRenderItemInfo, Platform, View} from 'react-native';
 import Animated, {useAnimatedStyle, useSharedValue, withTiming} from 'react-native-reanimated';
 import {type Edge, SafeAreaView} from 'react-native-safe-area-context';
 
@@ -19,6 +19,7 @@ import {Events, Screens} from '@constants';
 import {ExtraKeyboardProvider} from '@context/extra_keyboard';
 import {useServerUrl} from '@context/server';
 import {useTheme} from '@context/theme';
+import useBottomContentInset from '@hooks/bottom_content_inset';
 import {useCollapsibleHeader} from '@hooks/header';
 import {getDateForDateLine, selectOrderedPosts} from '@utils/post_list';
 import {makeStyleSheetFromTheme} from '@utils/theme';
@@ -35,7 +36,9 @@ type Props = {
     posts: PostModel[];
 }
 
-const edges: Edge[] = ['bottom', 'left', 'right'];
+// iOS foldable inner displays report a trailing safe-area inset: render edge-to-edge and
+// let the shared Header compensate its right controls. Android cutout behavior unchanged.
+const edges: Edge[] = Platform.OS === 'ios' ? ['bottom', 'left'] : ['bottom', 'left', 'right'];
 
 const getStyleSheet = makeStyleSheetFromTheme((theme: Theme) => ({
     flex: {
@@ -92,6 +95,7 @@ function SavedMessages({appsEnabled, posts, currentTimezone, customEmojiNames}: 
     }, [serverUrl, isFocused]);
 
     const {scrollPaddingTop, scrollRef, scrollValue, onScroll, headerHeight} = useCollapsibleHeader<Animated.FlatList<string>>(true, onSnap);
+    const contentInset = useBottomContentInset();
     const paddingTop = useMemo(() => ({paddingTop: scrollPaddingTop, flexGrow: 1}), [scrollPaddingTop]);
     const data = useMemo(() => selectOrderedPosts(posts, 0, false, '', '', false, currentTimezone, false).reverse(), [currentTimezone, posts]);
 
@@ -192,6 +196,7 @@ function SavedMessages({appsEnabled, posts, currentTimezone, customEmojiNames}: 
                         <Animated.FlatList
                             ref={scrollRef}
                             contentContainerStyle={paddingTop}
+                            contentInset={contentInset}
                             ListEmptyComponent={emptyList}
                             data={data}
                             onRefresh={handleRefresh}

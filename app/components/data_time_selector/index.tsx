@@ -5,6 +5,7 @@ import {withDatabase, withObservables} from '@nozbe/watermelondb/react';
 import DateTimePicker, {type DateTimePickerEvent} from '@react-native-community/datetimepicker';
 import moment, {type Moment} from 'moment-timezone';
 import React, {useState} from 'react';
+import {useIntl} from 'react-intl';
 import {View, Button, Platform} from 'react-native';
 import {of as of$} from 'rxjs';
 import {switchMap} from 'rxjs/operators';
@@ -13,7 +14,7 @@ import {Preferences} from '@constants';
 import {CUSTOM_STATUS_TIME_PICKER_INTERVALS} from '@constants/custom_status';
 import {getDisplayNamePreferenceAsBool} from '@helpers/api/preference';
 import {queryDisplayNamePreferences} from '@queries/servers/preference';
-import {getCurrentMomentForTimezone, getRoundedTime, getUtcOffsetForTimeZone} from '@utils/helpers';
+import {getCurrentMomentForTimezone, getRoundedTime} from '@utils/helpers';
 import {makeStyleSheetFromTheme} from '@utils/theme';
 
 import type {WithDatabaseArgs} from '@typings/database/database';
@@ -48,10 +49,10 @@ const getStyleSheet = makeStyleSheetFromTheme((theme: Theme) => {
 });
 
 const DateTimeSelector = ({timezone, handleChange, isMilitaryTime, theme, showInitially, showDate, showDateTimePickerButton = true, initialDate, minuteInterval = 30}: Props) => {
+    const intl = useIntl();
     const styles = getStyleSheet(theme);
     const currentTime = getCurrentMomentForTimezone(timezone);
     const minimumDate = getRoundedTime(currentTime, minuteInterval);
-    const timezoneOffSetInMinutes = timezone ? getUtcOffsetForTimeZone(timezone) : undefined;
 
     const defaultDate = initialDate && initialDate.isAfter(minimumDate) ? initialDate : minimumDate;
     const [date, setDate] = useState<Moment>(defaultDate);
@@ -93,13 +94,13 @@ const DateTimeSelector = ({timezone, handleChange, isMilitaryTime, theme, showIn
                         <Button
                             testID={'custom_status_clear_after.menu_item.date_and_time.button.date'}
                             onPress={showDatepicker}
-                            title='Select Date'
+                            title={intl.formatMessage({id: 'mobile.date_time_selector.select_date', defaultMessage: 'Select Date'})}
                             color={theme.buttonBg}
                         />
                         <Button
                             testID={'custom_status_clear_after.menu_item.date_and_time.button.time'}
                             onPress={showTimepicker}
-                            title='Select Time'
+                            title={intl.formatMessage({id: 'mobile.date_time_selector.select_time', defaultMessage: 'Select Time'})}
                             color={theme.buttonBg}
                         />
                     </>)}
@@ -116,7 +117,7 @@ const DateTimeSelector = ({timezone, handleChange, isMilitaryTime, theme, showIn
                         textColor={theme.centerChannelColor}
                         minimumDate={minimumDate.toDate()}
                         minuteInterval={CUSTOM_STATUS_TIME_PICKER_INTERVALS}
-                        timeZoneOffsetInMinutes={timezoneOffSetInMinutes}
+                        timeZoneName={timezone || undefined}
                     />
                 ) : (
                     <DateTimePicker
@@ -128,7 +129,7 @@ const DateTimeSelector = ({timezone, handleChange, isMilitaryTime, theme, showIn
                         textColor={theme.centerChannelColor}
                         minimumDate={minimumDate.toDate()}
                         minuteInterval={CUSTOM_STATUS_TIME_PICKER_INTERVALS}
-                        timeZoneOffsetInMinutes={timezoneOffSetInMinutes}
+                        timeZoneName={timezone || undefined}
                     />
                 )
             )}
