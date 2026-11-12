@@ -20,7 +20,7 @@ import {bottomSheet, dismissBottomSheet, dismissModal} from '@screens/navigation
 import {bottomSheetSnapPoint} from '@utils/helpers';
 import {changeOpacity, makeStyleSheetFromTheme} from '@utils/theme';
 import {typography} from '@utils/typography';
-import {confirmOutOfOfficeDisabled} from '@utils/user';
+import {confirmOutOfOfficeDisabled, hasScheduledAbsence} from '@utils/user';
 
 import type UserModel from '@typings/database/models/servers/user';
 
@@ -61,6 +61,7 @@ const UserStatus = ({currentUser}: Props) => {
     const styles = getStyleSheet(theme);
 
     const isTablet = useIsTablet();
+    const isAbsent = hasScheduledAbsence(currentUser);
 
     const updateStatus = useCallback((status: string) => {
         const userStatus = {
@@ -98,6 +99,13 @@ const UserStatus = ({currentUser}: Props) => {
                         </View>
                     )}
                     <SlideUpPanelItem
+                        leftElement={isAbsent ? (
+                            <UserStatusIndicator
+                                size={24}
+                                status={ONLINE}
+                                isAbsent={isAbsent}
+                            />
+                        ) : undefined}
                         leftIcon='check-circle'
                         leftIconStyles={{color: theme.onlineIndicator}}
                         onPress={() => setUserStatus(ONLINE)}
@@ -109,7 +117,7 @@ const UserStatus = ({currentUser}: Props) => {
                         textStyles={styles.label}
                     />
                     <SlideUpPanelItem
-                        leftIcon='clock'
+                        leftIcon='clock-outline'
                         leftIconStyles={{color: theme.awayIndicator}}
                         onPress={() => setUserStatus(AWAY)}
                         testID='user_status.away.option'
@@ -120,6 +128,13 @@ const UserStatus = ({currentUser}: Props) => {
                         textStyles={styles.label}
                     />
                     <SlideUpPanelItem
+                        leftElement={isAbsent ? (
+                            <UserStatusIndicator
+                                size={24}
+                                status={DND}
+                                isAbsent={isAbsent}
+                            />
+                        ) : undefined}
                         leftIcon='minus-circle'
                         leftIconStyles={{color: theme.dndIndicator}}
                         onPress={() => setUserStatus(DND)}
@@ -155,6 +170,7 @@ const UserStatus = ({currentUser}: Props) => {
         });
     }, [
         intl,
+        isAbsent,
         isTablet,
         setUserStatus,
         styles,
@@ -170,6 +186,7 @@ const UserStatus = ({currentUser}: Props) => {
                 <UserStatusIndicator
                     size={24}
                     status={currentUser.status}
+                    isAbsent={isAbsent}
                 />
                 <StatusLabel
                     labelStyle={[styles.label, styles.spacer]}

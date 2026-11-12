@@ -2,7 +2,7 @@
 // See LICENSE.txt for license information.
 
 import {type ImageSource, type ImageStyle} from 'expo-image';
-import React from 'react';
+import React, {type ReactNode} from 'react';
 import {type StyleProp, Text, type TextStyle, TouchableHighlight, View, type ViewStyle} from 'react-native';
 
 import CompassIcon from '@components/compass_icon';
@@ -16,6 +16,7 @@ import {isValidUrl} from '@utils/url';
 
 type SlideUpPanelProps = {
     destructive?: boolean;
+    leftElement?: ReactNode;
     leftIcon?: string | ImageSource;
     leftImageStyles?: StyleProp<ImageStyle>;
     leftIconStyles?: StyleProp<TextStyle>;
@@ -71,6 +72,7 @@ const getStyleSheet = makeStyleSheetFromTheme((theme: Theme) => {
 
 const SlideUpPanelItem = ({
     destructive = false,
+    leftElement,
     leftIcon,
     leftImageStyles,
     leftIconStyles,
@@ -98,8 +100,11 @@ const SlideUpPanelItem = ({
             underlayColor={changeOpacity(theme.buttonBg, 0.08)}
         >
             <View style={style.row}>
-                {Boolean(leftImage) &&
-                    <View style={leftIconStyle}>{leftImage}</View>
+                {leftElement ?
+                    <View style={style.iconContainer}>{leftElement}</View>
+                    : Boolean(leftImage) && (
+                        <View style={leftIconStyle}>{leftImage}</View>
+                    )
                 }
                 <View style={style.textContainer}>
                     <Text style={[style.text, destructive && style.destructive, textStyles]}>{text}</Text>
