@@ -2,18 +2,28 @@
 // See LICENSE.txt for license information.
 
 import {PortalHost} from '@gorhom/portal';
+import {withDatabase, withObservables} from '@nozbe/watermelondb/react';
 import React from 'react';
 import {StyleSheet} from 'react-native';
+import {of as of$} from 'rxjs';
+import {combineLatestWith, switchMap} from 'rxjs/operators';
 
 import {KeyboardAwarePostDraftContainer} from '@components/keyboard_aware_post_draft_container';
 import PostDraft from '@components/post_draft';
 import ScheduledPostIndicator from '@components/scheduled_post_indicator';
-import {Screens} from '@constants';
+import {General, Screens} from '@constants';
 import {BOTTOM_TAB_HEIGHT} from '@constants/view';
 import {KeyboardStateProvider} from '@context/keyboard_state';
 import {useIsTablet} from '@hooks/device';
+import {observeChannel} from '@queries/servers/channel';
+import {observeCurrentUserId} from '@queries/servers/system';
+import {observeTeammateNameDisplay, observeUser} from '@queries/servers/user';
+import {getUserIdFromChannelName} from '@utils/user';
 
 import ChannelPostList from './channel_post_list';
+
+import type {WithDatabaseArgs} from '@typings/database/database';
+import type UserModel from '@typings/database/models/servers/user';
 
 type ChannelContentProps = {
     channelId: string;
@@ -21,6 +31,8 @@ type ChannelContentProps = {
     scheduledPostCount: number;
     containerHeight: number;
     enabled?: boolean;
+    teammate?: UserModel;
+    teammateNameDisplay?: string;
 }
 
 const CHANNEL_POST_DRAFT_TESTID = 'channel.post_draft';
@@ -42,6 +54,8 @@ const ChannelContent = ({
     scheduledPostCount,
     containerHeight,
     enabled = true,
+    teammate,
+    teammateNameDisplay,
 }: ChannelContentProps) => {
     const isTablet = useIsTablet();
     const tabBarHeight = isTablet ? BOTTOM_TAB_HEIGHT : 0;
@@ -71,6 +85,8 @@ const ChannelContent = ({
                     canShowPostPriority={true}
                     location={Screens.CHANNEL}
                     portalName={PORTAL_NAME}
+                    teammate={teammate}
+                    teammateNameDisplay={teammateNameDisplay}
                 />
             </KeyboardAwarePostDraftContainer>
             <PortalHost name={PORTAL_NAME}/>
@@ -78,5 +94,26 @@ const ChannelContent = ({
     );
 };
 
-export default ChannelContent;
+const enhanced = withObservables(['channelId'], ({channelId, database}: ChannelContentProps & WithDatabaseArgs) => {
+    const currentUserId = observeCurrentUserId(database);
+    const channel = observeChannel(database, channelId);
 
+    const teammate = currentUserId.pipe(
+        combineLatestWith(channel),
+        switchMap(([userId, c]) => {
+            if (c?.type === General.DM_CHANNEL) {
+                const teammateId = getUserIdFromChannelName(userId, c.name);
+                return observeUser(database, teammateId);
+            }
+
+            return of$(undefined);
+        }),
+    );
+
+    return {
+        teammate,
+        teammateNameDisplay: observeTeammateNameDisplay(database),
+    };
+});
+
+export default withDatabase(enhanced(React.memo(ChannelContent)));
