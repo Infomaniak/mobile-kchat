@@ -14,34 +14,23 @@ import {hasScheduledAbsence} from '@utils/user';
 
 import type {UserModel} from '@database/models/server';
 
-const PILL_BACKGROUND = '#EDE9FE';
-const PILL_TEXT = '#15171E';
-
-const ONGOING_RETURN_DATE_FORMAT: FormattedDateFormat = {weekday: 'short', day: 'numeric', month: 'long'};
+const ONGOING_RETURN_DATE_FORMAT: FormattedDateFormat = {weekday: 'long', day: 'numeric', month: 'long'};
 const UPCOMING_DATE_FORMAT: FormattedDateFormat = {day: 'numeric', month: 'long'};
 
 const getStyleSheet = makeStyleSheetFromTheme((theme: Theme) => ({
     container: {
+        alignItems: 'center',
+        flexDirection: 'row',
+        gap: 10,
         marginVertical: 8,
     },
-    pill: {
-        alignItems: 'center',
-        alignSelf: 'flex-start',
-        backgroundColor: PILL_BACKGROUND,
-        borderRadius: 16,
-        flexDirection: 'row',
-        gap: 6,
-        paddingHorizontal: 10,
-        paddingVertical: 4,
+    state: {
+        color: theme.centerChannelColor,
+        ...typography('Body', 100, 'SemiBold'),
     },
-    pillText: {
-        color: PILL_TEXT,
-        ...typography('Body', 100),
-    },
-    title: {
+    detail: {
         color: changeOpacity(theme.centerChannelColor, 0.56),
-        marginBottom: 2,
-        ...typography('Body', 50, 'SemiBold'),
+        ...typography('Body', 100),
     },
 }));
 
@@ -65,51 +54,64 @@ const UserProfileAbsence = ({user}: Props) => {
             style={styles.container}
             testID='user_profile.absence'
         >
-            <FormattedText
-                id='mobile.scheduled_absence.profile.title'
-                defaultMessage='Absence'
-                style={styles.title}
-                testID={'user_profile.absence.title'}
+            <AbsenceIcon
+                size={28}
+                testID='user_profile.absence.icon'
             />
-            <View style={styles.pill}>
-                <AbsenceIcon size={16}/>
+            <View>
                 {isOngoing ? (
-                    <FormattedText
-                        id='mobile.scheduled_absence.profile.ongoing'
-                        defaultMessage='Out of office (back on {returnDate})'
-                        style={styles.pillText}
-                        values={{
-                            returnDate: (
-                                <FormattedDate
-                                    value={absence.end}
-                                    format={ONGOING_RETURN_DATE_FORMAT}
-                                    style={styles.pillText}
-                                />
-                            ),
-                        }}
-                    />
+                    <>
+                        <FormattedText
+                            id='mobile.scheduled_absence.profile.ongoing_state'
+                            defaultMessage='Currently out of office'
+                            style={styles.state}
+                            testID={'user_profile.absence.state'}
+                        />
+                        <FormattedText
+                            id='mobile.scheduled_absence.profile.ongoing_detail'
+                            defaultMessage='Back on {returnDate}'
+                            style={styles.detail}
+                            values={{
+                                returnDate: (
+                                    <FormattedDate
+                                        value={absence.end}
+                                        format={ONGOING_RETURN_DATE_FORMAT}
+                                        style={styles.detail}
+                                    />
+                                ),
+                            }}
+                        />
+                    </>
                 ) : (
-                    <FormattedText
-                        id='mobile.scheduled_absence.profile.upcoming'
-                        defaultMessage='Scheduled absence (from {startDate} to {endDate})'
-                        style={styles.pillText}
-                        values={{
-                            startDate: (
-                                <FormattedDate
-                                    value={absence.start}
-                                    format={UPCOMING_DATE_FORMAT}
-                                    style={styles.pillText}
-                                />
-                            ),
-                            endDate: (
-                                <FormattedDate
-                                    value={absence.end}
-                                    format={UPCOMING_DATE_FORMAT}
-                                    style={styles.pillText}
-                                />
-                            ),
-                        }}
-                    />
+                    <>
+                        <FormattedText
+                            id='mobile.scheduled_absence.profile.upcoming_state'
+                            defaultMessage='Scheduled absence'
+                            style={styles.state}
+                            testID={'user_profile.absence.state'}
+                        />
+                        <FormattedText
+                            id='mobile.scheduled_absence.profile.upcoming_detail'
+                            defaultMessage='From {startDate} to {endDate}'
+                            style={styles.detail}
+                            values={{
+                                startDate: (
+                                    <FormattedDate
+                                        value={absence.start}
+                                        format={UPCOMING_DATE_FORMAT}
+                                        style={styles.detail}
+                                    />
+                                ),
+                                endDate: (
+                                    <FormattedDate
+                                        value={absence.end}
+                                        format={UPCOMING_DATE_FORMAT}
+                                        style={styles.detail}
+                                    />
+                                ),
+                            }}
+                        />
+                    </>
                 )}
             </View>
         </View>

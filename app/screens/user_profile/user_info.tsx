@@ -69,7 +69,12 @@ const UserInfo = ({
     return (
         <>
             {showAbsence && <UserProfileAbsence user={user}/>}
-            {showCustomStatus && <UserProfileCustomStatus customStatus={customStatus!}/>}
+            {showCustomStatus && (
+                <UserProfileCustomStatus
+                    user={user}
+                    customStatus={customStatus!}
+                />
+            )}
             <CustomAttributes
                 nickname={showNickname ? user.nickname : undefined}
                 position={showPosition ? user.position : undefined}
