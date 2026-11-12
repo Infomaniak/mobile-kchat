@@ -4,7 +4,8 @@
 import React from 'react';
 import {Path, Svg} from 'react-native-svg';
 
-const ABSENCE_INDICATOR_COLOR = '#9810FA';
+/** Brand absence indicator color, matches the webapp `--ik-absence-indicator` CSS variable. */
+export const ABSENCE_INDICATOR_COLOR = '#9810FA';
 
 type Props = {
     size: number;

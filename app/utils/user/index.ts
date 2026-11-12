@@ -261,14 +261,6 @@ export function hasScheduledAbsence(user?: UserModel): boolean {
     return Boolean(customStatus?.scheduled_absence && !isCustomStatusExpired(user));
 }
 
-export function getEffectiveStatus(user?: UserModel): string {
-    if (hasScheduledAbsence(user)) {
-        return General.ABSENCE;
-    }
-
-    return user?.status ?? General.OFFLINE;
-}
-
 export function confirmOutOfOfficeDisabled(intl: IntlShape, status: string, updateStatus: (status: string) => void) {
     let translatedStatus;
     switch (status) {

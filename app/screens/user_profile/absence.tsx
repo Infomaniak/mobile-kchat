@@ -4,18 +4,16 @@
 import React from 'react';
 import {View} from 'react-native';
 
-import FormattedDate, {type FormattedDateFormat} from '@components/formatted_date';
+import FormattedDate from '@components/formatted_date';
 import FormattedText from '@components/formatted_text';
 import AbsenceIcon from '@components/user_status/absence_icon';
 import {useTheme} from '@context/theme';
+import {isAbsenceOngoing, ONGOING_RETURN_DATE_FORMAT, UPCOMING_DATE_FORMAT} from '@utils/absence';
 import {changeOpacity, makeStyleSheetFromTheme} from '@utils/theme';
 import {typography} from '@utils/typography';
 import {hasScheduledAbsence} from '@utils/user';
 
 import type {UserModel} from '@database/models/server';
-
-const ONGOING_RETURN_DATE_FORMAT: FormattedDateFormat = {weekday: 'long', day: 'numeric', month: 'long'};
-const UPCOMING_DATE_FORMAT: FormattedDateFormat = {day: 'numeric', month: 'long'};
 
 const getStyleSheet = makeStyleSheetFromTheme((theme: Theme) => ({
     container: {
@@ -47,7 +45,7 @@ const UserProfileAbsence = ({user}: Props) => {
         return null;
     }
 
-    const isOngoing = absence.start <= Date.now();
+    const isOngoing = isAbsenceOngoing(absence);
 
     return (
         <View

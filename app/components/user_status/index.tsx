@@ -21,7 +21,9 @@ type UserStatusProps = {
 const UserStatus = ({isAbsent = false, size = 6, status = General.OFFLINE}: UserStatusProps) => {
     const theme = useTheme();
 
-    if (status === General.ABSENCE || (isAbsent && (status === General.AWAY || status === General.OFFLINE))) {
+    // Webapp parity (status_icon.tsx): an active absence replaces the away/offline/unknown
+    // presence indicators, while online and dnd get combined icons below.
+    if (status === General.ABSENCE || (isAbsent && status !== General.DND && status !== General.ONLINE)) {
         return (
             <AbsenceIcon
                 size={size}
@@ -74,14 +76,6 @@ const UserStatus = ({isAbsent = false, size = 6, status = General.OFFLINE}: User
                 />
             );
         default:
-            if (isAbsent) {
-                return (
-                    <AbsenceIcon
-                        size={size}
-                        testID='user_status.indicator.absence'
-                    />
-                );
-            }
             return (
                 <CompassIcon
                     name='circle-outline'

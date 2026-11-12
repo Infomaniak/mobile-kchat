@@ -464,6 +464,8 @@ export async function handleTeamChange(serverUrl: string, teamId: string): Promi
         // Fetch Groups + GroupTeams
         fetchGroupsForTeamIfConstrained(serverUrl, teamId);
         fetchScheduledPosts(serverUrl, teamId, false);
+
+        // Best-effort: the sync is redone by the scheduled_absence_updated websocket event.
         fetchTeamScheduledAbsences(serverUrl, teamId);
         return {};
     } finally {

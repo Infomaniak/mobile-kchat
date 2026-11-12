@@ -77,6 +77,7 @@ export async function restDeferredAppEntryActions(
         const {database, operator} = DatabaseManager.getServerDatabaseAndOperator(serverUrl);
         const currentTeamId = initialTeamId || await getCurrentTeamId(database);
         if (currentTeamId) {
+            // Best-effort: the sync is redone by the scheduled_absence_updated websocket event.
             fetchTeamScheduledAbsences(serverUrl, currentTeamId);
         }
         const teamMap = new Map(teamData.teams?.map((t) => [t.id, t]) || []);

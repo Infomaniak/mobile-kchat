@@ -394,6 +394,9 @@ export async function fetchStatusByIds(serverUrl: string, userIds: string[], fet
 
 const SCHEDULED_ABSENCE_FETCH_PAGE_SIZE = 200;
 
+// Server contract: only active team members are listed with their scheduled_absence payload.
+const TEAM_MEMBER_STATUS_ACTIVE_FILTER = '1';
+
 export async function fetchTeamScheduledAbsences(serverUrl: string, teamId: string) {
     try {
         const client = NetworkManager.getClient(serverUrl);
@@ -402,7 +405,7 @@ export async function fetchTeamScheduledAbsences(serverUrl: string, teamId: stri
         const absences: Record<string, ScheduledAbsence | null> = {};
         for (let page = 0; ; page++) {
             // eslint-disable-next-line no-await-in-loop
-            const members = await client.getTeamMembers(teamId, page, SCHEDULED_ABSENCE_FETCH_PAGE_SIZE, {status: '1'});
+            const members = await client.getTeamMembers(teamId, page, SCHEDULED_ABSENCE_FETCH_PAGE_SIZE, {status: TEAM_MEMBER_STATUS_ACTIVE_FILTER});
             for (const member of members) {
                 absences[member.user_id] = member.scheduled_absence ?? null;
             }

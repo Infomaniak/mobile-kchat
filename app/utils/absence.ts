@@ -1,0 +1,11 @@
+// Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
+// See LICENSE.txt for license information.
+
+import type {FormattedDateFormat} from '@components/formatted_date';
+
+export const ONGOING_RETURN_DATE_FORMAT: FormattedDateFormat = {weekday: 'long', day: 'numeric', month: 'long'};
+export const UPCOMING_DATE_FORMAT: FormattedDateFormat = {day: 'numeric', month: 'long'};
+
+export function isAbsenceOngoing(absence: ScheduledAbsence): boolean {
+    return absence.start <= Date.now();
+}

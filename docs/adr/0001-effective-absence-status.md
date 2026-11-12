@@ -6,9 +6,10 @@ Pourquoi ne pas écrire `user.status = 'absence'` : le champ `status` de Waterme
 
 Le calcul à l'affichage a un coût : l'expiration d'une absence (end < maintenant) n'entraîne pas de re-render tant que le modèle ne change pas. C'est acceptable — l'API ne renvoie que les absences non terminées, la purge serveur (`ReconcileScheduledAbsences`, chaque minute) et l'event `scheduled_absence_updated` (payload null) retirent la donnée en base, et le custom status flaggé `scheduled_absence: true` expire comme les autres statuts personnalisés.
 
-Conséquence : tout nouveau site d'affichage de statut doit appeler `getEffectiveStatus`, pas lire `user.status` directement.
+Conséquence : le statut de présence (`UserModel.status`) reste la présence brute en permanence. L'absence n'est jamais un statut transmis : chaque site d'affichage combine le statut réel avec le prédicat `hasScheduledAbsence(user)` (voir le mapping des icônes dans `app/components/user_status`), et l'ancien statut synthétique « absence » (`getEffectiveStatus`) a été retiré.
 
 ## Considered Options
 
 - Écrire `'absence'` dans `UserModel.status` à la réception de l'absence et restaurer le statut de présence à l'expiration — rejeté : conflit avec le polling de présence, état de restauration à maintenir, statut réapparaîtrait erroné après un restore offline.
 - Slice redux/effect à la webapp (`scheduledAbsences`) — rejeté : sur mobile le statut vit dans WatermelonDB et les composants s'abonnent au modèle ; un second store bifurquerait l'architecture existante.
+- Résoudre l'affichage via un statut synthétique « absence » (`getEffectiveStatus` retournant `'absence'`) — abandonné : le statut effectif écrase la présence réelle sur les badges (un utilisateur absent et en ligne ne peut plus être distingué d'un absent hors ligne). L'affichage final combine présence + absence (mapping des icônes, cf. webapp `status_icon.tsx`).
