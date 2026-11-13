@@ -56,10 +56,10 @@ const AccountOptions = ({user, enableCustomUserStatuses, isTablet, theme}: Accou
     return (
         <View style={styles.container}>
             <View style={styles.group}>
-                <UserPresence
+                <UserAbsence
                     currentUser={user}
                 />
-                <UserAbsence
+                <UserPresence
                     currentUser={user}
                 />
                 {enableCustomUserStatuses &&

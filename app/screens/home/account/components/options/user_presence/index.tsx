@@ -24,7 +24,7 @@ import {bottomSheet, dismissBottomSheet, dismissModal} from '@screens/navigation
 import {bottomSheetSnapPoint} from '@utils/helpers';
 import {changeOpacity, makeStyleSheetFromTheme} from '@utils/theme';
 import {typography} from '@utils/typography';
-import {confirmOutOfOfficeDisabled, hasScheduledAbsence} from '@utils/user';
+import {confirmOutOfOfficeDisabled} from '@utils/user';
 
 import type UserModel from '@typings/database/models/servers/user';
 
@@ -65,7 +65,6 @@ const UserStatus = ({currentUser}: Props) => {
     const styles = getStyleSheet(theme);
 
     const isTablet = useIsTablet();
-    const isAbsent = hasScheduledAbsence(currentUser);
 
     const updateStatus = useCallback((status: string) => {
         const userStatus = {
@@ -103,19 +102,13 @@ const UserStatus = ({currentUser}: Props) => {
                         </View>
                     )}
                     <SlideUpPanelItem
-                        leftElement={isAbsent ? (
-                            <UserStatusIndicator
-                                size={24}
-                                status={ONLINE}
-                                isAbsent={isAbsent}
-                            />
-                        ) : (
+                        leftElement={
                             <CheckCircleOutlineIcon
                                 size={24}
                                 color={theme.onlineIndicator}
                                 testID='user_status.indicator.check_outline'
                             />
-                        )}
+                        }
                         onPress={() => setUserStatus(ONLINE)}
                         testID='user_status.online.option'
                         text={intl.formatMessage({
@@ -141,19 +134,13 @@ const UserStatus = ({currentUser}: Props) => {
                         textStyles={styles.label}
                     />
                     <SlideUpPanelItem
-                        leftElement={isAbsent ? (
-                            <UserStatusIndicator
-                                size={24}
-                                status={DND}
-                                isAbsent={isAbsent}
-                            />
-                        ) : (
+                        leftElement={
                             <MinusCircleOutlineIcon
                                 size={24}
                                 color={theme.dndIndicator}
                                 testID='user_status.indicator.minus_outline'
                             />
-                        )}
+                        }
                         onPress={() => setUserStatus(DND)}
                         testID='user_status.dnd.option'
                         text={intl.formatMessage({
@@ -192,7 +179,6 @@ const UserStatus = ({currentUser}: Props) => {
         });
     }, [
         intl,
-        isAbsent,
         isTablet,
         setUserStatus,
         styles,
@@ -208,7 +194,6 @@ const UserStatus = ({currentUser}: Props) => {
                 <UserStatusIndicator
                     size={24}
                     status={currentUser.status}
-                    isAbsent={isAbsent}
                 />
                 <StatusLabel
                     labelStyle={[styles.label, styles.spacer]}

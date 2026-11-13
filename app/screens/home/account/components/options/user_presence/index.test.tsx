@@ -25,22 +25,11 @@ describe('screens/home/account/options/UserPresence', () => {
         database = server.database;
     });
 
-    it('should render the combined online absence indicator on the row when the current user has an ongoing absence', () => {
+    it('should render the plain presence indicator on the row even when the current user has an ongoing absence', () => {
         const currentUser = TestHelper.fakeUserModel({
             status: 'online',
             scheduledAbsence: {start: Date.now() - 1000, end: Date.now() + 60_000},
         });
-
-        renderWithEverything(
-            <UserPresence currentUser={currentUser}/>,
-            {database, serverUrl: 'https://appv1.mattermost.com'},
-        );
-
-        expect(screen.getByTestId('user_status.indicator.absence_online')).toBeOnTheScreen();
-    });
-
-    it('should render the plain online indicator when the current user has no absence', () => {
-        const currentUser = TestHelper.fakeUserModel({status: 'online'});
 
         renderWithEverything(
             <UserPresence currentUser={currentUser}/>,
@@ -48,9 +37,10 @@ describe('screens/home/account/options/UserPresence', () => {
         );
 
         expect(screen.getByTestId('user_status.indicator.online')).toBeOnTheScreen();
+        expect(screen.queryByTestId('user_status.indicator.absence_online')).toBeNull();
     });
 
-    it('should keep the combined icons on the online and dnd options but not render the absence indicator on the away and offline options in the status sheet', () => {
+    it('should render the plain outline icons in the status sheet even when the current user has an ongoing absence', () => {
         const currentUser = TestHelper.fakeUserModel({
             status: 'online',
             scheduledAbsence: {start: Date.now() - 1000, end: Date.now() + 60_000},
@@ -66,33 +56,12 @@ describe('screens/home/account/options/UserPresence', () => {
         const config = jest.mocked(bottomSheet).mock.calls[0][0];
         renderWithEverything(<>{config.renderContent()}</>, {database, serverUrl: 'https://appv1.mattermost.com'});
 
-        expect(screen.getByTestId('user_status.indicator.absence_online')).toBeOnTheScreen();
-        expect(screen.getByTestId('user_status.indicator.absence_dnd')).toBeOnTheScreen();
-        expect(screen.getByTestId('user_status.indicator.clock_outline')).toBeOnTheScreen();
-        expect(screen.getByTestId('user_status.indicator.circle_outline')).toBeOnTheScreen();
-        expect(screen.queryByTestId('user_status.indicator.absence')).toBeNull();
-    });
-
-    it('should render the plain outline icons in the status sheet when the current user has no absence', () => {
-        const currentUser = TestHelper.fakeUserModel({status: 'online'});
-
-        renderWithEverything(
-            <UserPresence currentUser={currentUser}/>,
-            {database, serverUrl: 'https://appv1.mattermost.com'},
-        );
-
-        jest.mocked(bottomSheet).mockClear();
-        fireEvent.press(screen.getByTestId('account.user_presence.option'));
-
-        const config = jest.mocked(bottomSheet).mock.calls[0][0];
-        renderWithEverything(<>{config.renderContent()}</>, {database, serverUrl: 'https://appv1.mattermost.com'});
-
         expect(screen.getByTestId('user_status.indicator.check_outline')).toBeOnTheScreen();
-        expect(screen.getByTestId('user_status.indicator.minus_outline')).toBeOnTheScreen();
         expect(screen.getByTestId('user_status.indicator.clock_outline')).toBeOnTheScreen();
+        expect(screen.getByTestId('user_status.indicator.minus_outline')).toBeOnTheScreen();
         expect(screen.getByTestId('user_status.indicator.circle_outline')).toBeOnTheScreen();
-        expect(screen.queryByTestId('user_status.indicator.absence')).toBeNull();
         expect(screen.queryByTestId('user_status.indicator.absence_online')).toBeNull();
         expect(screen.queryByTestId('user_status.indicator.absence_dnd')).toBeNull();
+        expect(screen.queryByTestId('user_status.indicator.absence')).toBeNull();
     });
 });
