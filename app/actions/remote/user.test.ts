@@ -533,6 +533,20 @@ describe('fetchTeamScheduledAbsences', () => {
         expect((await getDatabaseUser(user2.id)).scheduledAbsence ?? null).toBeNull();
     });
 
+    it('should key the absences by the membership id when the server returns a numeric user id', async () => {
+        // kChat prod flavor: TeamMembership.id is the user uuid and user_id is numeric
+        await operator.handleUsers({users: [user1], prepareRecordsOnly: false});
+        mockClient.getTeamMembers.mockResolvedValueOnce([
+            {id: user1.id, user_id: '123456', scheduled_absence: absence},
+        ]);
+
+        const result = await fetchTeamScheduledAbsences(serverUrl, teamId);
+
+        expect(result.error).toBeUndefined();
+        expect(result.absences).toEqual({[user1.id]: absence});
+        expect((await getDatabaseUser(user1.id)).scheduledAbsence).toEqual(absence);
+    });
+
     it('should clear a stored scheduled absence when the server returns null', async () => {
         await operator.handleUsers({users: [user1], prepareRecordsOnly: false});
         mockClient.getTeamMembers.mockResolvedValueOnce([{user_id: user1.id, scheduled_absence: absence}]);

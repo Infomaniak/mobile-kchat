@@ -407,7 +407,9 @@ export async function fetchTeamScheduledAbsences(serverUrl: string, teamId: stri
             // eslint-disable-next-line no-await-in-loop
             const members = await client.getTeamMembers(teamId, page, SCHEDULED_ABSENCE_FETCH_PAGE_SIZE, {status: TEAM_MEMBER_STATUS_ACTIVE_FILTER});
             for (const member of members) {
-                absences[member.user_id] = member.scheduled_absence ?? null;
+                // kChat servers key the membership by its id (the user uuid) while user_id is numeric:
+                // fall back to user_id when the id is missing (webapp parity, MR !1677).
+                absences[member.id ?? member.user_id] = member.scheduled_absence ?? null;
             }
             if (members.length < SCHEDULED_ABSENCE_FETCH_PAGE_SIZE) {
                 break;
