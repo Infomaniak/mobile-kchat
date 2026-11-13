@@ -12,15 +12,11 @@ describe('screens/user_profile/UserProfileAbsence', () => {
     const HOUR = 60 * 60 * 1000;
     const DAY = 24 * HOUR;
 
-    const formatOngoingReturnDate = (timestamp: number) => {
-        return new Intl.DateTimeFormat('en', {weekday: 'long', day: 'numeric', month: 'long'}).format(new Date(timestamp));
+    const formatInlineDate = (timestamp: number) => {
+        return new Intl.DateTimeFormat('en', {weekday: 'short', day: 'numeric', month: 'short'}).format(new Date(timestamp));
     };
 
-    const formatUpcomingDate = (timestamp: number) => {
-        return new Intl.DateTimeFormat('en', {day: 'numeric', month: 'long'}).format(new Date(timestamp));
-    };
-
-    it('should render an ongoing absence with the state and the return date', () => {
+    it('should render an ongoing absence on a single line with the return date', () => {
         const now = Date.now();
         const end = now + (3 * DAY);
         const user = TestHelper.fakeUserModel({
@@ -31,12 +27,11 @@ describe('screens/user_profile/UserProfileAbsence', () => {
 
         expect(getByTestId('user_profile.absence')).toBeTruthy();
         expect(getByTestId('user_profile.absence.icon')).toBeTruthy();
-        expect(getByText('Currently out of office')).toBeTruthy();
-        expect(getByText(`Back on ${formatOngoingReturnDate(end)}`)).toBeTruthy();
-        expect(queryByText('Absence')).toBeNull();
+        expect(getByText(`Currently out of office (back on ${formatInlineDate(end)})`)).toBeTruthy();
+        expect(queryByText('Back on')).toBeNull();
     });
 
-    it('should render an upcoming absence with the state and the date range', () => {
+    it('should render an upcoming absence on a single line with the date range', () => {
         const now = Date.now();
         const start = now + DAY;
         const end = now + (4 * DAY);
@@ -47,8 +42,7 @@ describe('screens/user_profile/UserProfileAbsence', () => {
         const {getByTestId, getByText} = renderWithIntlAndTheme(<UserProfileAbsence user={user}/>);
 
         expect(getByTestId('user_profile.absence')).toBeTruthy();
-        expect(getByText('Scheduled absence')).toBeTruthy();
-        expect(getByText(`From ${formatUpcomingDate(start)} to ${formatUpcomingDate(end)}`)).toBeTruthy();
+        expect(getByText(`Scheduled absence (from ${formatInlineDate(start)} to ${formatInlineDate(end)})`)).toBeTruthy();
     });
 
     it('should render nothing when the absence has ended', () => {

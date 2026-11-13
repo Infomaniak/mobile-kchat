@@ -5,6 +5,7 @@ import type {FormattedDateFormat} from '@components/formatted_date';
 
 export const ONGOING_RETURN_DATE_FORMAT: FormattedDateFormat = {weekday: 'long', day: 'numeric', month: 'long'};
 export const UPCOMING_DATE_FORMAT: FormattedDateFormat = {day: 'numeric', month: 'long'};
+export const PROFILE_INLINE_DATE_FORMAT: FormattedDateFormat = {weekday: 'short', day: 'numeric', month: 'short'};
 
 export function isAbsenceOngoing(absence: ScheduledAbsence): boolean {
     return absence.start <= Date.now();

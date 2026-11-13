@@ -11,6 +11,7 @@ import Logout from './logout';
 import Next from './next';
 import SendFeedback from './send_feedback';
 import Settings from './settings';
+import UserAbsence from './user_absence';
 import UserPresence from './user_presence';
 import YourProfile from './your_profile';
 
@@ -56,6 +57,9 @@ const AccountOptions = ({user, enableCustomUserStatuses, isTablet, theme}: Accou
         <View style={styles.container}>
             <View style={styles.group}>
                 <UserPresence
+                    currentUser={user}
+                />
+                <UserAbsence
                     currentUser={user}
                 />
                 {enableCustomUserStatuses &&

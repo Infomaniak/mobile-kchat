@@ -8,8 +8,8 @@ import FormattedDate from '@components/formatted_date';
 import FormattedText from '@components/formatted_text';
 import AbsenceIcon from '@components/user_status/absence_icon';
 import {useTheme} from '@context/theme';
-import {isAbsenceOngoing, ONGOING_RETURN_DATE_FORMAT, UPCOMING_DATE_FORMAT} from '@utils/absence';
-import {changeOpacity, makeStyleSheetFromTheme} from '@utils/theme';
+import {isAbsenceOngoing, PROFILE_INLINE_DATE_FORMAT} from '@utils/absence';
+import {makeStyleSheetFromTheme} from '@utils/theme';
 import {typography} from '@utils/typography';
 import {hasScheduledAbsence} from '@utils/user';
 
@@ -22,12 +22,9 @@ const getStyleSheet = makeStyleSheetFromTheme((theme: Theme) => ({
         gap: 10,
         marginVertical: 8,
     },
-    state: {
+    text: {
         color: theme.centerChannelColor,
-        ...typography('Body', 100, 'SemiBold'),
-    },
-    detail: {
-        color: changeOpacity(theme.centerChannelColor, 0.56),
+        flex: 1,
         ...typography('Body', 100),
     },
 }));
@@ -56,62 +53,46 @@ const UserProfileAbsence = ({user}: Props) => {
                 size={28}
                 testID='user_profile.absence.icon'
             />
-            <View>
-                {isOngoing ? (
-                    <>
-                        <FormattedText
-                            id='mobile.scheduled_absence.profile.ongoing_state'
-                            defaultMessage='Currently out of office'
-                            style={styles.state}
-                            testID={'user_profile.absence.state'}
-                        />
-                        <FormattedText
-                            id='mobile.scheduled_absence.profile.ongoing_detail'
-                            defaultMessage='Back on {returnDate}'
-                            style={styles.detail}
-                            values={{
-                                returnDate: (
-                                    <FormattedDate
-                                        value={absence.end}
-                                        format={ONGOING_RETURN_DATE_FORMAT}
-                                        style={styles.detail}
-                                    />
-                                ),
-                            }}
-                        />
-                    </>
-                ) : (
-                    <>
-                        <FormattedText
-                            id='mobile.scheduled_absence.profile.upcoming_state'
-                            defaultMessage='Scheduled absence'
-                            style={styles.state}
-                            testID={'user_profile.absence.state'}
-                        />
-                        <FormattedText
-                            id='mobile.scheduled_absence.profile.upcoming_detail'
-                            defaultMessage='From {startDate} to {endDate}'
-                            style={styles.detail}
-                            values={{
-                                startDate: (
-                                    <FormattedDate
-                                        value={absence.start}
-                                        format={UPCOMING_DATE_FORMAT}
-                                        style={styles.detail}
-                                    />
-                                ),
-                                endDate: (
-                                    <FormattedDate
-                                        value={absence.end}
-                                        format={UPCOMING_DATE_FORMAT}
-                                        style={styles.detail}
-                                    />
-                                ),
-                            }}
-                        />
-                    </>
-                )}
-            </View>
+            {isOngoing ? (
+                <FormattedText
+                    id='mobile.scheduled_absence.profile.ongoing'
+                    defaultMessage='Currently out of office (back on {returnDate})'
+                    style={styles.text}
+                    testID={'user_profile.absence.state'}
+                    values={{
+                        returnDate: (
+                            <FormattedDate
+                                value={absence.end}
+                                format={PROFILE_INLINE_DATE_FORMAT}
+                                style={styles.text}
+                            />
+                        ),
+                    }}
+                />
+            ) : (
+                <FormattedText
+                    id='mobile.scheduled_absence.profile.upcoming'
+                    defaultMessage='Scheduled absence (from {startDate} to {endDate})'
+                    style={styles.text}
+                    testID={'user_profile.absence.state'}
+                    values={{
+                        startDate: (
+                            <FormattedDate
+                                value={absence.start}
+                                format={PROFILE_INLINE_DATE_FORMAT}
+                                style={styles.text}
+                            />
+                        ),
+                        endDate: (
+                            <FormattedDate
+                                value={absence.end}
+                                format={PROFILE_INLINE_DATE_FORMAT}
+                                style={styles.text}
+                            />
+                        ),
+                    }}
+                />
+            )}
         </View>
     );
 };
