@@ -72,6 +72,12 @@ export const queryUsersById = (database: Database, userIds: string[]) => {
     return database.get<UserModel>(USER).query(Q.where('id', Q.oneOf(userIds)));
 };
 
+export const queryUsersWithScheduledAbsence = (database: Database) => {
+    return database.get<UserModel>(USER).query(
+        Q.where('scheduled_absence', Q.notEq(null)),
+    );
+};
+
 export const queryUsersByUsername = (database: Database, usernames: string[]) => {
     return database.get<UserModel>(USER).query(Q.where('username', Q.oneOf(usernames)));
 };

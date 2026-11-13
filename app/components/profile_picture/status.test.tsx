@@ -91,6 +91,25 @@ describe('ProfilePicture Status', () => {
         expect(screen.getByTestId('user_status.indicator.absence')).toBeOnTheScreen();
     });
 
+    test('should fall back to the offline indicator when the user model has an active scheduled absence and no synced status', () => {
+        const author = TestHelper.fakeUserModel({
+            status: '',
+            scheduledAbsence: {
+                start: Date.now() - 1000,
+                end: Date.now() + 60_000,
+            },
+        });
+
+        renderWithIntlAndTheme(
+            <Status
+                {...baseProps}
+                author={author}
+            />,
+        );
+
+        expect(screen.getByTestId('user_status.indicator.absence')).toBeOnTheScreen();
+    });
+
     test('should render the raw status when the scheduled absence has expired', () => {
         const author = TestHelper.fakeUserModel({
             status: General.ONLINE,

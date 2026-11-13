@@ -3,19 +3,21 @@
 
 /* eslint-disable max-lines */
 
+import {Q, type Model} from '@nozbe/watermelondb';
 import {chunk} from 'lodash';
 
 import {updateChannelsDisplayName} from '@actions/local/channel';
 import {updateRecentCustomStatuses, updateLocalUser} from '@actions/local/user';
 import {fetchRolesIfNeeded} from '@actions/remote/role';
 import {General} from '@constants';
+import {MM_TABLES} from '@constants/database';
 import DatabaseManager from '@database/manager';
 import {debounce} from '@helpers/api/general';
 import NetworkManager from '@managers/network_manager';
 import {getMembersCountByChannelsId, queryChannelsByTypes} from '@queries/servers/channel';
 import {queryGroupsByNames} from '@queries/servers/group';
 import {getCurrentUserId, setCurrentUserId} from '@queries/servers/system';
-import {getCurrentUser, getUserById, prepareUsers, queryAllUsers, queryUsersById, queryUsersByIdsOrUsernames, queryUsersByUsername} from '@queries/servers/user';
+import {getCurrentUser, getUserById, prepareUsers, queryAllUsers, queryUsersById, queryUsersByIdsOrUsernames, queryUsersByUsername, queryUsersWithScheduledAbsence} from '@queries/servers/user';
 import {getFullErrorMessage} from '@utils/errors';
 import {logDebug} from '@utils/log';
 import {getDeviceTimezone} from '@utils/timezone';
@@ -24,8 +26,8 @@ import {getLastPictureUpdate, getUserTimezoneProps, removeUserFromList} from '@u
 import {fetchGroupsByNames} from './groups';
 import {forceLogoutIfNecessary} from './session';
 
-import type {Model} from '@nozbe/watermelondb';
 import type {CustomAttribute, CustomProfileField, CustomAttributeSet, UserCustomProfileAttributeSimple} from '@typings/api/custom_profile_attributes';
+import type TeamMembershipModel from '@typings/database/models/servers/team_membership';
 import type UserModel from '@typings/database/models/servers/user';
 
 export type MyUserRequest = {
@@ -397,6 +399,8 @@ const SCHEDULED_ABSENCE_FETCH_PAGE_SIZE = 200;
 // Server contract: only active team members are listed with their scheduled_absence payload.
 const TEAM_MEMBER_STATUS_ACTIVE_FILTER = '1';
 
+const {SERVER: {TEAM_MEMBERSHIP}} = MM_TABLES;
+
 export async function fetchTeamScheduledAbsences(serverUrl: string, teamId: string) {
     try {
         const client = NetworkManager.getClient(serverUrl);
@@ -425,6 +429,25 @@ export async function fetchTeamScheduledAbsences(serverUrl: string, teamId: stri
             if (current?.start !== absence?.start || current?.end !== absence?.end) {
                 user.prepareScheduledAbsence(absence);
                 usersToBatch.push(user);
+            }
+        }
+
+        // Clear the absences stored for members that dropped out of the active list (removed
+        // from the team or deactivated): the response never lists them and the websocket event
+        // only fires when the server removes the absence itself. Scope the diff to this team's
+        // membership rows: the absence is reported through every membership and other teams may
+        // still hold it (the webapp clears per user through events, see MR !1677).
+        const storedUsers = await queryUsersWithScheduledAbsence(database).fetch();
+        const missingUsers = storedUsers.filter((u) => u.scheduledAbsence && absences[u.id] === undefined);
+        if (missingUsers.length) {
+            const membershipIds = missingUsers.map((u) => `${teamId}-${u.id}`);
+            const memberships = await database.get<TeamMembershipModel>(TEAM_MEMBERSHIP).query(Q.where('id', Q.oneOf(membershipIds))).fetch();
+            const memberIds = new Set(memberships.map((m) => m.userId));
+            for (const user of missingUsers) {
+                if (memberIds.has(user.id)) {
+                    user.prepareScheduledAbsence(null);
+                    usersToBatch.push(user);
+                }
             }
         }
 

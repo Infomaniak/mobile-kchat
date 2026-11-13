@@ -9,5 +9,5 @@ export const PROFILE_INLINE_DATE_FORMAT: FormattedDateFormat = {weekday: 'short'
 
 export function isAbsenceOngoing(absence: ScheduledAbsence): boolean {
     const now = Date.now();
-    return absence.start <= now && now <= absence.end;
+    return absence.start <= now && now < absence.end;
 }

@@ -51,7 +51,7 @@ const Status = ({author, statusSize, statusStyle, theme}: Props) => {
     // Only database-backed users carry scheduledAbsence; they always resolve a status
     // (raw presence, falling back to offline) so the combined absence badge can render.
     const isAbsent = Boolean(author && 'scheduledAbsence' in author && hasScheduledAbsence(author));
-    const status = author && 'scheduledAbsence' in author ? (author.status ?? General.OFFLINE) : author?.status;
+    const status = author && 'scheduledAbsence' in author ? (author.status || General.OFFLINE) : author?.status;
     if (status && !isBot) {
         return (
             <View
