@@ -6,13 +6,13 @@ import {AppState, DeviceEventEmitter, type AppStateStatus, type NativeEventSubsc
 import {BehaviorSubject} from 'rxjs';
 import {distinctUntilChanged} from 'rxjs/operators';
 
-import {fetchStatusByIds} from '@actions/remote/user';
+import {fetchStatusByIds, fetchTeamScheduledAbsences} from '@actions/remote/user';
 import {handleWebSocketEvent} from '@actions/websocket/event';
 import {BASE_SERVER_URL} from '@client/rest/constants';
 import WebSocketClient from '@client/websocket';
 import {Events, General} from '@constants';
 import DatabaseManager from '@database/manager';
-import {getCurrentUserId} from '@queries/servers/system';
+import {getCurrentTeamId} from '@queries/servers/system';
 import {queryAllUsers} from '@queries/servers/user';
 import {toMilliseconds} from '@utils/datetime';
 import {isMainActivity} from '@utils/helpers';
@@ -198,22 +198,45 @@ class WebsocketManagerSingleton {
             clearInterval(currentId);
         }
 
-        const getStatusForUsers = async () => {
-            const database = DatabaseManager.serverDatabases[serverUrl];
-            if (!database) {
-                return;
-            }
-
-            const currentUserId = await getCurrentUserId(database.database);
-            const userIds = (await queryAllUsers(database.database).fetchIds()).filter((id) => id !== currentUserId);
-
-            fetchStatusByIds(serverUrl, userIds);
-        };
-
-        currentId = setInterval(getStatusForUsers, General.STATUS_INTERVAL);
+        currentId = setInterval(() => this.fetchStatusesForServer(serverUrl), General.STATUS_INTERVAL);
         this.statusUpdatesIntervalIDs[serverUrl] = currentId;
-        getStatusForUsers();
+        this.fetchStatusesForServer(serverUrl);
     }
+
+    // Fetches the status of every user of the server, the current user included: it is the only
+    // resync that can catch up a status change made from another device when the websocket
+    // STATUS_CHANGED event was missed (background, flaky connection).
+    private fetchStatusesForServer = async (serverUrl: string) => {
+        const database = DatabaseManager.serverDatabases[serverUrl];
+        if (!database) {
+            return;
+        }
+
+        const userIds = await queryAllUsers(database.database).fetchIds();
+        fetchStatusByIds(serverUrl, userIds);
+    };
+
+    // Same resync for the scheduled absences: the deferred entry actions fetch them once per
+    // cold start, so an absence created or updated from another device while the app was dead
+    // or missed the SCHEDULED_ABSENCE_UPDATED event would never be applied.
+    private fetchActiveServerData = async () => {
+        const activeServerUrl = await DatabaseManager.getActiveServerUrl();
+        if (!activeServerUrl || !this.clients[activeServerUrl]) {
+            return;
+        }
+
+        this.fetchStatusesForServer(activeServerUrl);
+
+        const database = DatabaseManager.serverDatabases[activeServerUrl];
+        if (!database) {
+            return;
+        }
+
+        const currentTeamId = await getCurrentTeamId(database.database);
+        if (currentTeamId) {
+            fetchTeamScheduledAbsences(activeServerUrl, currentTeamId);
+        }
+    };
 
     private stopPeriodicStatusUpdates(serverUrl: string) {
         clearInterval(this.statusUpdatesIntervalIDs[serverUrl]);
@@ -259,6 +282,7 @@ class WebsocketManagerSingleton {
 
         if (currentIsActive) {
             this.openAll().catch((error) => logError('[WebsocketManager] openAll failed', error));
+            this.fetchActiveServerData().catch((error) => logError('[WebsocketManager] fetchActiveServerData failed', error));
         } else {
             this.closeAll();
         }
