@@ -10,6 +10,7 @@ import {combineLatestWith, switchMap} from 'rxjs/operators';
 
 import {KeyboardAwarePostDraftContainer} from '@components/keyboard_aware_post_draft_container';
 import PostDraft from '@components/post_draft';
+import AbsenceBanner from '@components/post_draft/absence_banner';
 import ScheduledPostIndicator from '@components/scheduled_post_indicator';
 import {General, Screens} from '@constants';
 import {BOTTOM_TAB_HEIGHT} from '@constants/view';
@@ -18,7 +19,7 @@ import {useIsTablet} from '@hooks/device';
 import {observeChannel} from '@queries/servers/channel';
 import {observeCurrentUserId} from '@queries/servers/system';
 import {observeTeammateNameDisplay, observeUser} from '@queries/servers/user';
-import {getUserIdFromChannelName} from '@utils/user';
+import {getUserIdFromChannelName, hasScheduledAbsence} from '@utils/user';
 
 import ChannelPostList from './channel_post_list';
 
@@ -77,6 +78,12 @@ const ChannelContent = ({
                 {scheduledPostCount > 0 &&
                 <ScheduledPostIndicator scheduledPostCount={scheduledPostCount}/>
                 }
+                {teammate && hasScheduledAbsence(teammate) && (
+                    <AbsenceBanner
+                        teammate={teammate}
+                        teammateNameDisplay={teammateNameDisplay}
+                    />
+                )}
                 <PostDraft
                     channelId={channelId}
                     testID={CHANNEL_POST_DRAFT_TESTID}
@@ -85,8 +92,6 @@ const ChannelContent = ({
                     canShowPostPriority={true}
                     location={Screens.CHANNEL}
                     portalName={PORTAL_NAME}
-                    teammate={teammate}
-                    teammateNameDisplay={teammateNameDisplay}
                 />
             </KeyboardAwarePostDraftContainer>
             <PortalHost name={PORTAL_NAME}/>
