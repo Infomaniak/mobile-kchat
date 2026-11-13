@@ -36,7 +36,7 @@ describe('screens/home/account/options/UserPresence', () => {
             {database, serverUrl: 'https://appv1.mattermost.com'},
         );
 
-        expect(screen.getByTestId('user_status.indicator.online')).toBeOnTheScreen();
+        expect(screen.getByTestId('user_status.indicator.row')).toBeOnTheScreen();
         expect(screen.queryByTestId('user_status.indicator.absence_online')).toBeNull();
     });
 

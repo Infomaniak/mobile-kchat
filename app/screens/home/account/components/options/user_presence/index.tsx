@@ -9,7 +9,7 @@ import {setStatus} from '@actions/remote/user';
 import FormattedText from '@components/formatted_text';
 import SlideUpPanelItem, {ITEM_HEIGHT} from '@components/slide_up_panel_item';
 import StatusLabel from '@components/status_label';
-import UserStatusIndicator from '@components/user_status';
+import AbsenceIcon from '@components/user_status/absence_icon';
 import CheckCircleOutlineIcon from '@components/user_status/check_circle_outline_icon';
 import CircleOutlineIcon from '@components/user_status/circle_outline_icon';
 import ClockOutlineIcon from '@components/user_status/clock_outline_icon';
@@ -54,6 +54,50 @@ const getStyleSheet = makeStyleSheetFromTheme((theme) => {
 });
 
 const {OUT_OF_OFFICE, OFFLINE, AWAY, ONLINE, DND} = General;
+
+export const getStatusIcon = (status: string, theme: Theme, testID?: string) => {
+    switch (status) {
+        case ONLINE:
+            return (
+                <CheckCircleOutlineIcon
+                    size={24}
+                    color={theme.onlineIndicator}
+                    testID={testID}
+                />
+            );
+        case AWAY:
+            return (
+                <ClockOutlineIcon
+                    size={24}
+                    color={theme.awayIndicator}
+                    testID={testID}
+                />
+            );
+        case DND:
+            return (
+                <MinusCircleOutlineIcon
+                    size={24}
+                    color={theme.dndIndicator}
+                    testID={testID}
+                />
+            );
+        case OUT_OF_OFFICE:
+            return (
+                <AbsenceIcon
+                    size={24}
+                    testID={testID}
+                />
+            );
+        default:
+            return (
+                <CircleOutlineIcon
+                    size={24}
+                    color={changeOpacity('#B8B8B8', 0.64)}
+                    testID={testID}
+                />
+            );
+    }
+};
 
 type Props = {
     currentUser: UserModel;
@@ -102,13 +146,7 @@ const UserStatus = ({currentUser}: Props) => {
                         </View>
                     )}
                     <SlideUpPanelItem
-                        leftElement={
-                            <CheckCircleOutlineIcon
-                                size={24}
-                                color={theme.onlineIndicator}
-                                testID='user_status.indicator.check_outline'
-                            />
-                        }
+                        leftElement={getStatusIcon(ONLINE, theme, 'user_status.indicator.check_outline')}
                         onPress={() => setUserStatus(ONLINE)}
                         testID='user_status.online.option'
                         text={intl.formatMessage({
@@ -118,13 +156,7 @@ const UserStatus = ({currentUser}: Props) => {
                         textStyles={styles.label}
                     />
                     <SlideUpPanelItem
-                        leftElement={
-                            <ClockOutlineIcon
-                                size={24}
-                                color={theme.awayIndicator}
-                                testID='user_status.indicator.clock_outline'
-                            />
-                        }
+                        leftElement={getStatusIcon(AWAY, theme, 'user_status.indicator.clock_outline')}
                         onPress={() => setUserStatus(AWAY)}
                         testID='user_status.away.option'
                         text={intl.formatMessage({
@@ -134,13 +166,7 @@ const UserStatus = ({currentUser}: Props) => {
                         textStyles={styles.label}
                     />
                     <SlideUpPanelItem
-                        leftElement={
-                            <MinusCircleOutlineIcon
-                                size={24}
-                                color={theme.dndIndicator}
-                                testID='user_status.indicator.minus_outline'
-                            />
-                        }
+                        leftElement={getStatusIcon(DND, theme, 'user_status.indicator.minus_outline')}
                         onPress={() => setUserStatus(DND)}
                         testID='user_status.dnd.option'
                         text={intl.formatMessage({
@@ -150,13 +176,7 @@ const UserStatus = ({currentUser}: Props) => {
                         textStyles={styles.label}
                     />
                     <SlideUpPanelItem
-                        leftElement={
-                            <CircleOutlineIcon
-                                size={24}
-                                color={changeOpacity('#B8B8B8', 0.64)}
-                                testID='user_status.indicator.circle_outline'
-                            />
-                        }
+                        leftElement={getStatusIcon(OFFLINE, theme, 'user_status.indicator.circle_outline')}
                         onPress={() => setUserStatus(OFFLINE)}
                         testID='user_status.offline.option'
                         text={intl.formatMessage({
@@ -191,10 +211,7 @@ const UserStatus = ({currentUser}: Props) => {
             testID='account.user_presence.option'
         >
             <View style={styles.body}>
-                <UserStatusIndicator
-                    size={24}
-                    status={currentUser.status}
-                />
+                {getStatusIcon(currentUser.status, theme, 'user_status.indicator.row')}
                 <StatusLabel
                     labelStyle={[styles.label, styles.spacer]}
                     status={currentUser.status}
