@@ -8,5 +8,6 @@ export const UPCOMING_DATE_FORMAT: FormattedDateFormat = {day: 'numeric', month:
 export const PROFILE_INLINE_DATE_FORMAT: FormattedDateFormat = {weekday: 'short', day: 'numeric', month: 'short'};
 
 export function isAbsenceOngoing(absence: ScheduledAbsence): boolean {
-    return absence.start <= Date.now();
+    const now = Date.now();
+    return absence.start <= now && now <= absence.end;
 }

@@ -9,16 +9,6 @@ import {renderWithIntl, screen} from '@test/intl-test-helper';
 import StatusLabel from './';
 
 describe('StatusLabel', () => {
-    test('should show the Out Of Office label for scheduled absence', () => {
-        renderWithIntl(
-            <StatusLabel status={General.ABSENCE}/>,
-        );
-
-        const label = screen.getByTestId(`user_status.label.${General.ABSENCE}`);
-        expect(label).toBeOnTheScreen();
-        expect(label.props.children).toBe('Out Of Office');
-    });
-
     test('should keep reusing the Out Of Office label for manual out of office status', () => {
         renderWithIntl(
             <StatusLabel status={General.OUT_OF_OFFICE}/>,

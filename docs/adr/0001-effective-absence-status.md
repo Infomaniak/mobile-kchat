@@ -1,6 +1,6 @@
 # Le statut « absence » est calculé à l'affichage, jamais écrit dans UserModel.status
 
-Le webapp stocke les absences programmées dans un slice redux séparé et calcule un statut effectif via un sélecteur (`getEffectiveStatusForUserId`), sans jamais écrire `'absence'` dans le store de présence. Le mobile reproduit ce modèle : `UserModel.scheduledAbsence` (colonne JSON, schema v12) porte la donnée, et le statut effectif est résolu par `getEffectiveStatus(user)` dans `app/utils/user` au moment du rendu.
+Le webapp stocke les absences programmées dans un slice redux séparé et calcule un statut effectif via un sélecteur (`getEffectiveStatusForUserId`), sans jamais écrire `'absence'` dans le store de présence. Le mobile reproduit ce modèle : `UserModel.scheduledAbsence` (colonne JSON, schema v12) porte la donnée, et chaque site d'affichage combine le statut de présence avec le prédicat `hasScheduledAbsence(user)` (voir `app/utils/user`) au moment du rendu.
 
 Pourquoi ne pas écrire `user.status = 'absence'` : le champ `status` de WatermelonDB est la source de vérité de la **présence**, réécrit toutes les 60 s par `fetchStatusByIds` (polling `getStatusesByIds`) et par l'event websocket `status_change`. Y écrire `'absence'` serait écrasé au tick suivant, et il faudrait garder un état de restauration par utilisateur — deux sources de vérité qui se battent.
 

@@ -11,7 +11,7 @@ import {observeChannel, observeIsReadOnlyChannel} from '@queries/servers/channel
 import {queryDraft, observeFirstDraft} from '@queries/servers/drafts';
 import {observePermissionForChannel} from '@queries/servers/role';
 import {observeCurrentChannelId} from '@queries/servers/system';
-import {observeCurrentUser, observeTeammateNameDisplay, observeUser} from '@queries/servers/user';
+import {observeCurrentUser, observeUser} from '@queries/servers/user';
 import {getUserIdFromChannelName} from '@utils/user';
 
 import PostDraft from './post_draft';
@@ -69,19 +69,6 @@ const enhanced = withObservables(['channelId', 'rootId', 'channelIsArchived'], (
         }),
     );
 
-    const teammate = combineLatest([currentUser, channel]).pipe(
-        switchMap(([u, c]) => {
-            if (!u || !c || c.type !== General.DM_CHANNEL) {
-                return of$(undefined);
-            }
-            const teammateId = getUserIdFromChannelName(u.id, c.name);
-            if (teammateId && teammateId !== u.id) {
-                return observeUser(database, teammateId);
-            }
-            return of$(undefined);
-        }),
-    );
-
     return {
         canPost,
         channelIsArchived,
@@ -89,8 +76,6 @@ const enhanced = withObservables(['channelId', 'rootId', 'channelIsArchived'], (
         deactivatedChannel,
         files,
         message,
-        teammate,
-        teammateNameDisplay: observeTeammateNameDisplay(database),
     };
 });
 

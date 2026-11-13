@@ -23,7 +23,7 @@ const UserStatus = ({isAbsent = false, size = 6, status = General.OFFLINE}: User
 
     // Webapp parity (status_icon.tsx): an active absence replaces the away/offline/unknown
     // presence indicators, while online and dnd get combined icons below.
-    if (status === General.ABSENCE || (isAbsent && status !== General.DND && status !== General.ONLINE)) {
+    if (isAbsent && status !== General.DND && status !== General.ONLINE) {
         return (
             <AbsenceIcon
                 size={size}
