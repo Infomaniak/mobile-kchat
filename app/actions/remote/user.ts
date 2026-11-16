@@ -440,8 +440,9 @@ export async function fetchTeamScheduledAbsences(serverUrl: string, teamId: stri
         const storedUsers = await queryUsersWithScheduledAbsence(database).fetch();
         const missingUsers = storedUsers.filter((u) => u.scheduledAbsence && absences[u.id] === undefined);
         if (missingUsers.length) {
-            const membershipIds = missingUsers.map((u) => `${teamId}-${u.id}`);
-            const memberships = await database.get<TeamMembershipModel>(TEAM_MEMBERSHIP).query(Q.where('id', Q.oneOf(membershipIds))).fetch();
+            const memberships = await database.get<TeamMembershipModel>(TEAM_MEMBERSHIP).query(
+                Q.and(Q.where('team_id', teamId), Q.where('user_id', Q.oneOf(missingUsers.map((u) => u.id)))),
+            ).fetch();
             const memberIds = new Set(memberships.map((m) => m.userId));
             for (const user of missingUsers) {
                 if (memberIds.has(user.id)) {
