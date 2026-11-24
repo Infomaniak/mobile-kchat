@@ -56,6 +56,12 @@ const getStyleSheet = makeStyleSheetFromTheme((theme) => {
 
 const {OUT_OF_OFFICE, OFFLINE, AWAY, ONLINE, DND} = General;
 
+// The filled status glyphs (CompassIcon) draw their disc at ~18dp inside a 24dp box:
+// render the outline SVGs at the same visual size, centered in the same box, so the
+// status rows keep the same icon size with and without an active absence.
+const OUTLINE_ICON_SIZE = 18;
+const outlineIconBoxStyle = {width: 24, height: 24, alignItems: 'center' as const, justifyContent: 'center' as const};
+
 export const getStatusIcon = (status: string, theme: Theme, isAbsent: boolean, testID?: string) => {
     if (!isAbsent) {
         return (
@@ -66,45 +72,49 @@ export const getStatusIcon = (status: string, theme: Theme, isAbsent: boolean, t
         );
     }
 
+    const outlineIcon = (icon: React.ReactNode) => (
+        <View style={outlineIconBoxStyle}>{icon}</View>
+    );
+
     switch (status) {
         case ONLINE:
-            return (
+            return outlineIcon(
                 <CheckCircleOutlineIcon
-                    size={24}
+                    size={OUTLINE_ICON_SIZE}
                     color={theme.onlineIndicator}
                     testID={testID}
-                />
+                />,
             );
         case AWAY:
-            return (
+            return outlineIcon(
                 <ClockOutlineIcon
-                    size={24}
+                    size={OUTLINE_ICON_SIZE}
                     color={theme.awayIndicator}
                     testID={testID}
-                />
+                />,
             );
         case DND:
-            return (
+            return outlineIcon(
                 <MinusCircleOutlineIcon
-                    size={24}
+                    size={OUTLINE_ICON_SIZE}
                     color={theme.dndIndicator}
                     testID={testID}
-                />
+                />,
             );
         case OUT_OF_OFFICE:
-            return (
+            return outlineIcon(
                 <AbsenceIcon
-                    size={24}
+                    size={OUTLINE_ICON_SIZE}
                     testID={testID}
-                />
+                />,
             );
         default:
-            return (
+            return outlineIcon(
                 <CircleOutlineIcon
-                    size={24}
+                    size={OUTLINE_ICON_SIZE}
                     color={changeOpacity('#B8B8B8', 0.64)}
                     testID={testID}
-                />
+                />,
             );
     }
 };
