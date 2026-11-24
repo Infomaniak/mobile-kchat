@@ -15,6 +15,12 @@ import {hasScheduledAbsence} from '@utils/user';
 
 import type UserModel from '@typings/database/models/servers/user';
 
+// The filled status glyphs (CompassIcon) draw their disc at ~18dp inside a 24dp box:
+// render the absence icon at the same visual size, centered in the same box, so all
+// the account menu rows keep the same icon size.
+const ABSENCE_ICON_SIZE = 18;
+const absenceIconBoxStyle = {width: 24, height: 24, alignItems: 'center' as const, justifyContent: 'center' as const};
+
 const getStyleSheet = makeStyleSheetFromTheme((theme: Theme) => {
     return {
         container: {
@@ -51,10 +57,12 @@ const UserAbsence = ({currentUser}: Props) => {
             style={styles.container}
             testID='account.user_absence'
         >
-            <AbsenceIcon
-                size={24}
-                testID='account.user_absence.icon'
-            />
+            <View style={absenceIconBoxStyle}>
+                <AbsenceIcon
+                    size={ABSENCE_ICON_SIZE}
+                    testID='account.user_absence.icon'
+                />
+            </View>
             <View style={{marginLeft: 16}}>
                 <FormattedText
                     id='mobile.scheduled_absence.menu.ongoing_state'
