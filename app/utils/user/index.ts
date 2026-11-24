@@ -226,6 +226,10 @@ export const getUserCustomStatus = (user?: UserModel | UserProfile): UserCustomS
     }
 };
 
+export function isCustomStatusFromAbsence(user?: UserModel | UserProfile) {
+    return getUserCustomStatus(user)?.scheduled_absence === true;
+}
+
 export function isCustomStatusExpired(user?: UserModel | UserProfile) {
     if (!user) {
         return true;

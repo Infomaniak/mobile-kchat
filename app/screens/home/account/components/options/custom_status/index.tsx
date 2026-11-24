@@ -15,7 +15,7 @@ import {usePreventDoubleTap} from '@hooks/utils';
 import {showModal} from '@screens/navigation';
 import {makeStyleSheetFromTheme} from '@utils/theme';
 import {typography} from '@utils/typography';
-import {getUserCustomStatus, isCustomStatusExpired as checkCustomStatusIsExpired} from '@utils/user';
+import {getUserCustomStatus, isCustomStatusExpired as checkCustomStatusIsExpired, isCustomStatusFromAbsence} from '@utils/user';
 
 import CustomLabel from './custom_label';
 import CustomStatusEmoji from './custom_status_emoji';
@@ -51,6 +51,10 @@ const CustomStatus = ({isTablet, currentUser}: CustomStatusProps) => {
     const customStatus = getUserCustomStatus(currentUser);
     const isCustomStatusExpired = checkCustomStatusIsExpired(currentUser);
     const isStatusSet = !isCustomStatusExpired && (customStatus?.text || customStatus?.emoji);
+
+    // The custom status set by a scheduled absence is owned by the absence (webapp parity,
+    // wc-user-panel module-status): it is displayed but cannot be edited or cleared.
+    const isFromAbsence = isCustomStatusFromAbsence(currentUser);
     const styles = getStyleSheet(theme);
 
     useEffect(() => {
@@ -87,6 +91,7 @@ const CustomStatus = ({isTablet, currentUser}: CustomStatusProps) => {
     return (
         <TouchableOpacity
             onPress={goToCustomStatusScreen}
+            disabled={isFromAbsence}
             testID='account.custom_status.option'
         >
             <View style={styles.body}>

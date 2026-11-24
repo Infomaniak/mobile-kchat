@@ -35,6 +35,7 @@ import {
     isBot,
     isChannelAdmin,
     isCustomStatusExpired,
+    isCustomStatusFromAbsence,
     isDeactivated,
     isGuest,
     isRoleInRoles,
@@ -461,6 +462,27 @@ describe('getUserCustomStatus', () => {
         const user = TestHelper.fakeUserModel();
         const result = getUserCustomStatus(user);
         expect(result).toBeUndefined();
+    });
+});
+
+describe('isCustomStatusFromAbsence', () => {
+    it('should return true when the custom status is flagged as owned by a scheduled absence', () => {
+        const user = TestHelper.fakeUserModel({
+            props: {customStatus: {emoji: 'palm_tree', text: 'Out of office', duration: '', scheduled_absence: true}},
+        });
+        expect(isCustomStatusFromAbsence(user)).toBe(true);
+    });
+
+    it('should return false when the custom status is not flagged as owned by a scheduled absence', () => {
+        const user = TestHelper.fakeUserModel({
+            props: {customStatus: {emoji: 'smile', text: 'Happy', duration: 'today'}},
+        });
+        expect(isCustomStatusFromAbsence(user)).toBe(false);
+    });
+
+    it('should return false when the user has no custom status', () => {
+        const user = TestHelper.fakeUserModel();
+        expect(isCustomStatusFromAbsence(user)).toBe(false);
     });
 });
 
