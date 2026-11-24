@@ -47,5 +47,5 @@ Fixes MOBILE-XXX
 /label review::standard
 
 /assign me  
-/reviewer @boris.trombert @aurelien.sberro @eliott.scherrer
+/reviewer @boris.trombert @eliott.scherrer
 /remove_reviewer me  
