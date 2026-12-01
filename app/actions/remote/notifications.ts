@@ -22,7 +22,7 @@ import {getMyTeamById, prepareMyTeams} from '@queries/servers/team';
 import {getIsCRTEnabled} from '@queries/servers/thread';
 import EphemeralStore from '@store/ephemeral_store';
 import {dismissKeyboard} from '@utils/keyboard';
-import {logWarning} from '@utils/log';
+import {logDebug, logWarning} from '@utils/log';
 import {emitNotificationError} from '@utils/notification';
 import {processPostsFetched} from '@utils/post';
 
@@ -155,6 +155,16 @@ export const backgroundNotification = async (serverUrl: string, notification: No
 
                 const isThreadNotification = isCRTEnabled && Boolean(notification.payload.root_id);
                 const actionType = isThreadNotification ? ActionType.POSTS.RECEIVED_IN_THREAD : ActionType.POSTS.RECEIVED_IN_CHANNEL;
+
+                // Probe: a push payload usually carries a single post. Storing it as a plain
+                // channel payload advances the watermark to that post, so the next since-fetch
+                // skips everything between the previous watermark and the notification
+                // (bursts of bot posts while the device was locked = holes).
+                logDebug('[notif-bg] storing posts from notification payload', {
+                    channelId,
+                    postsCount: postsData.posts.length,
+                    actionType,
+                });
 
                 if (team || myTeam) {
                     const teamPromises = prepareMyTeams(operator, team ? [team] : [], myTeam ? [myTeam] : []);

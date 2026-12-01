@@ -218,7 +218,7 @@ export async function prepareModelsForChannelPosts(
     const lastFetchedAt = getLastFetchedAtFromPosts(posts);
     let myChannelModel: MyChannelModel | undefined;
     if (lastFetchedAt && actionType !== ActionType.POSTS.RECEIVED_IN_THREAD) {
-        const {member} = await updateMyChannelLastFetchedAt(serverUrl, channelId, lastFetchedAt, true);
+        const {member} = await updateMyChannelLastFetchedAt(serverUrl, channelId, lastFetchedAt, true, actionType);
         myChannelModel = member;
     }
 

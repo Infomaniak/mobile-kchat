@@ -1,6 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
+import {Q} from '@nozbe/watermelondb';
 import React, {useCallback, useEffect, useRef, useState} from 'react';
 import {type StyleProp, StyleSheet, type ViewStyle, DeviceEventEmitter} from 'react-native';
 import {type Edge, SafeAreaView} from 'react-native-safe-area-context';
@@ -11,10 +12,14 @@ import {PER_PAGE_DEFAULT} from '@client/rest/constants';
 import PostList from '@components/post_list';
 import {Events, Screens} from '@constants';
 import {useServerUrl} from '@context/server';
+import DatabaseManager from '@database/manager';
 import {useAppState, useIsTablet} from '@hooks/device';
 import useDidMount from '@hooks/did_mount';
 import useDidUpdate from '@hooks/did_update';
+import {getMyChannel} from '@queries/servers/channel';
+import {queryPostsBetween, queryPostsById} from '@queries/servers/post';
 import EphemeralStore from '@store/ephemeral_store';
+import {getFullErrorMessage} from '@utils/errors';
 import {logDebug} from '@utils/log';
 
 import Intro from './intro';
@@ -38,10 +43,101 @@ type Props = {
 
 const edges: Edge[] = [];
 const HIGHLIGHT_CLEAR_TIMEOUT = 5000;
+const GAP_LOG_COOLDOWN_MS = 5 * 60 * 1000;
 const styles = StyleSheet.create({
     flex: {flex: 1},
     containerStyle: {paddingTop: 12},
 });
+
+// Gap-probe state, shared across channel instances (per post, not per mount).
+const gapLogCooldowns = new Map<string, number>();
+const dumpedChannels = new Set<string>();
+
+/**
+ * One-shot diagnostic dump of the channel's newest posts, written to the logs (and Sentry
+ * breadcrumbs) the first time a hole is detected in this channel. Used to cross-check the
+ * rendered window against the actual DB rows in bug reports.
+ */
+const dumpChannelPostsForDebug = async (serverUrl: string, channelId: string) => {
+    if (dumpedChannels.has(channelId)) {
+        return;
+    }
+    dumpedChannels.add(channelId);
+    try {
+        const {database} = DatabaseManager.getServerDatabaseAndOperator(serverUrl);
+        const [rows, myChannel] = await Promise.all([
+            queryPostsBetween(database, 0, Number.MAX_SAFE_INTEGER, Q.desc, '', channelId, undefined, 300).fetch(),
+            getMyChannel(database, channelId),
+        ]);
+        logDebug('[gap-probe] channel dump for bug report', {
+            channelId,
+            watermark: myChannel?.lastFetchedAt ?? 0,
+            rowCount: rows.length,
+            posts: rows.map((row) => `${row.id}@${row.createAt}`),
+        });
+    } catch (error) {
+        logDebug('[gap-probe] channel dump failed', {channelId, error: getFullErrorMessage(error)});
+    }
+};
+
+/**
+ * Probe: detect holes between posts of the rendered window — posts the app never fetched
+ * or lost (capped since-fetch, background notification watermark jump, ...). Detects breaks
+ * in the previousPostId chain between adjacent posts where the linked post is missing from
+ * the database entirely, logs them and dumps the channel state. Detection only: no fetch,
+ * no write, the rendered data is untouched.
+ *
+ * Limitation: a post deleted on the server before this client ever fetched it leaves a
+ * dangling previousPostId with no local row (getPostsSince does not return deleted posts),
+ * which logs like a hole without being a fetch bug. The dump lets the analysis tell them
+ * apart: a missing post that still exists server-side is a real hole.
+ */
+const detectGapsInWindow = async (serverUrl: string, channelId: string, posts: PostModel[]) => {
+    try {
+        const candidates = posts.slice(0, -1).
+            map((newer, index) => ({newer, older: posts[index + 1]})).
+            filter(({newer, older}) => Boolean(newer.previousPostId) && newer.previousPostId !== older.id);
+        if (!candidates.length) {
+            return;
+        }
+
+        // With CRT the previousPostId chain goes through thread replies that are hidden from
+        // the channel timeline, so a mismatch alone is not a hole: the linked post must be
+        // missing from the database entirely.
+        const {database} = DatabaseManager.getServerDatabaseAndOperator(serverUrl);
+        const prevIds = candidates.map(({newer}) => newer.previousPostId);
+        const existing = await queryPostsById(database, prevIds).fetch();
+        const existingIds = new Set(existing.map((post) => post.id));
+        const now = Date.now();
+
+        for (const {newer, older} of candidates) {
+            if (existingIds.has(newer.previousPostId)) {
+                continue;
+            }
+
+            const cooldownKey = `${channelId}:${newer.id}`;
+            if ((gapLogCooldowns.get(cooldownKey) ?? 0) > now - GAP_LOG_COOLDOWN_MS) {
+                continue;
+            }
+
+            logDebug('[gap-probe] hole detected between rendered posts', {
+                channelId,
+                newerPostId: newer.id,
+                newerCreateAt: newer.createAt,
+                missingPreviousPostId: newer.previousPostId,
+                olderPostId: older.id,
+                olderCreateAt: older.createAt,
+            });
+            gapLogCooldowns.set(cooldownKey, now);
+            dumpChannelPostsForDebug(serverUrl, channelId);
+            return; // one report per pass; the next posts emission re-evaluates the window
+        }
+    } catch (error) {
+        // The server database can be gone while the channel screen is still mounted
+        // (logout / server removal race): never let the probe throw unhandled.
+        logDebug('[gap-probe] detection failed', {channelId, error: getFullErrorMessage(error)});
+    }
+};
 
 const ChannelPostList = ({
     channelId, contentContainerStyle, isCRTEnabled,
@@ -165,6 +261,14 @@ const ChannelPostList = ({
 
         return () => clearTimeout(timeout);
     }, [activeHighlightedPostId, channelId, posts]);
+
+    // Gap probe: skipped while a jump target is active, that flow fetches around its own target.
+    useEffect(() => {
+        if (highlightedPostId || posts.length < 2) {
+            return;
+        }
+        detectGapsInWindow(serverUrl, channelId, posts);
+    }, [channelId, highlightedPostId, posts, serverUrl]);
 
     useDidUpdate(() => {
         if (appState === 'active') {

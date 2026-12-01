@@ -78,6 +78,40 @@ const observePostsAroundTarget = (
     );
 };
 
+// Probe: what the rendered window actually returns from the DB, compared to the chunk
+// bounds. A post missing here while present in a DB dump points at the chunk/interval
+// state, not at the fetch layer. Logged only when the window signature changes.
+const observeRenderedWindow = (
+    database: Database,
+    channelId: string,
+    earliest: number,
+    latest: number,
+    rootId: string | undefined,
+    postsLimit: number,
+) => {
+    let lastWindowSig = '';
+    return queryPostsBetween(database, earliest, latest, Q.desc, '', channelId, rootId, postsLimit).observe().pipe(
+        map$((rows: PostModel[]) => {
+            const newest = rows[0]?.createAt ?? 0;
+            const oldest = rows[rows.length - 1]?.createAt ?? 0;
+            const sig = `${rows.length}:${newest}:${oldest}`;
+            if (sig !== lastWindowSig) {
+                lastWindowSig = sig;
+                logDebug('[ChannelPostListWrapper] rendered window', {
+                    channelId,
+                    count: rows.length,
+                    newest,
+                    oldest,
+                    chunkEarliest: earliest,
+                    chunkLatest: latest,
+                    postsLimit,
+                });
+            }
+            return rows;
+        }),
+    );
+};
+
 const enhanced = withObservables(['channelId', 'postsLimit', 'targetPostCreateAt'], ({database, channelId, postsLimit, targetPostCreateAt}: {
     channelId: string;
     postsLimit: number;
@@ -114,7 +148,7 @@ const enhanced = withObservables(['channelId', 'postsLimit', 'targetPostCreateAt
                     return observePostsAroundTarget(database, channelId, earliest, latest, isCRTEnabled, targetPostCreateAt, postsLimit);
                 }
 
-                return queryPostsBetween(database, earliest, latest, Q.desc, '', channelId, isCRTEnabled ? '' : undefined, postsLimit).observe();
+                return observeRenderedWindow(database, channelId, earliest, latest, isCRTEnabled ? '' : undefined, postsLimit);
             }),
         ),
         shouldShowJoinLeaveMessages: queryAdvanceSettingsPreferences(database, Preferences.ADVANCED_FILTER_JOIN_LEAVE).

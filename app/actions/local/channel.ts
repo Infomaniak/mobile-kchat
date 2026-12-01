@@ -359,7 +359,7 @@ export async function updateLastPostAt(serverUrl: string, channelId: string, las
     }
 }
 
-export async function updateMyChannelLastFetchedAt(serverUrl: string, channelId: string, lastFetchedAt: number, prepareRecordsOnly = false) {
+export async function updateMyChannelLastFetchedAt(serverUrl: string, channelId: string, lastFetchedAt: number, prepareRecordsOnly = false, source = 'unknown') {
     try {
         const {database, operator} = DatabaseManager.getServerDatabaseAndOperator(serverUrl);
         const myChannel = await getMyChannel(database, channelId);
@@ -368,6 +368,16 @@ export async function updateMyChannelLastFetchedAt(serverUrl: string, channelId:
         }
 
         if (lastFetchedAt > myChannel.lastFetchedAt) {
+            // Probe: the watermark decides what since-fetches will cover. A jump over posts
+            // that were never fetched creates permanent holes, so every advance is logged
+            // (and mirrored as a Sentry breadcrumb by logDebug) with who caused it.
+            logDebug('[watermark] advancing', {
+                channelId,
+                from: myChannel.lastFetchedAt,
+                to: lastFetchedAt,
+                deltaMinutes: Math.round((lastFetchedAt - myChannel.lastFetchedAt) / 60000),
+                source,
+            });
             myChannel.resetPreparedState();
             myChannel.prepareUpdate((m) => {
                 m.lastFetchedAt = lastFetchedAt;

@@ -46,7 +46,16 @@ const addBreadcrumb = (logLevel: keyof typeof SentryLevels, ...args: any[]) => {
         const Sentry = require('@sentry/react-native');
         Sentry.addBreadcrumb({
             level: logLevel,
-            message: args.join(','),
+            message: args.map((arg) => {
+                if (typeof arg === 'string') {
+                    return arg;
+                }
+                try {
+                    return JSON.stringify(arg);
+                } catch {
+                    return String(arg);
+                }
+            }).join(','),
             type: 'console-log',
         });
     }

@@ -304,6 +304,15 @@ export async function fetchPostsForChannel(serverUrl: string, channelId: string,
         const postsInChannel = await getRecentPostsInChannel(database, channelId);
         const since = myChannel?.lastFetchedAt || postsInChannel?.[0]?.createAt || 0;
 
+        logDebug('[fetchPostsForChannel] mode', {
+            channelId,
+            mode: since ? 'since' : 'page',
+            since,
+            lastFetchedAt: myChannel?.lastFetchedAt ?? 0,
+            newestLocal: postsInChannel?.[0]?.createAt ?? 0,
+            localPostsCount: postsInChannel?.length ?? 0,
+        });
+
         if (since) {
             postAction = fetchPostsSince(serverUrl, channelId, since, true, groupLabel);
             deletedPostAction = fetchDeletedPostsIds(serverUrl, channelId, since);
@@ -585,6 +594,10 @@ export async function fetchPostsSince(serverUrl: string, channelId: string, sinc
         let afterCursor: string | undefined;
         let hasMore = true;
         let totalPostsFetched = 0;
+        let pages = 0;
+        let capped = false;
+        let minCreateAt = 0;
+        let maxCreateAt = 0;
 
         while (hasMore) {
             // eslint-disable-next-line no-await-in-loop
@@ -597,21 +610,42 @@ export async function fetchPostsSince(serverUrl: string, channelId: string, sinc
                 groupLabel,
             );
 
+            pages += 1;
             const result = processPostsFetched(data);
 
             if (result.posts?.length) {
                 allPosts.push(...result.posts);
                 allOrder.push(...(result.order || []));
                 totalPostsFetched += result.posts.length;
+
+                for (const post of result.posts) {
+                    minCreateAt = minCreateAt === 0 ? post.create_at : Math.min(minCreateAt, post.create_at);
+                    maxCreateAt = Math.max(maxCreateAt, post.create_at);
+                }
             }
 
             if (data.next_post_id && totalPostsFetched < General.MAX_POSTS_SINCE) {
                 afterCursor = data.next_post_id;
                 sinceCursor = undefined;
             } else {
+                // Stopping while the server still has more posts: the backlog we did not
+                // fetch is invisible to the watermark probe (no behavior change).
+                capped = Boolean(data.next_post_id) && totalPostsFetched >= General.MAX_POSTS_SINCE;
                 hasMore = false;
             }
         }
+
+        // Server never returns next_post_id on the since branch past its own page cap:
+        // a full page with no cursor means posts were left behind (probe only).
+        logDebug('[since] fetched', {
+            channelId,
+            since,
+            pages,
+            postsCount: allPosts.length,
+            minCreateAt,
+            maxCreateAt,
+            backlogLikelyTruncated: capped,
+        });
 
         const finalResult = {
             posts: allPosts,
@@ -1345,7 +1379,7 @@ export async function deletePersistedPosts(serverUrl: string, channelId: string,
         }
 
         if (models.length) {
-            await updateMyChannelLastFetchedAt(serverUrl, channelId, Date.now());
+            await updateMyChannelLastFetchedAt(serverUrl, channelId, Date.now(), false, 'deletePersistedPosts');
             await operator.batchRecords(models, 'handlePostDeleted');
         }
     } catch (error) {
