@@ -10,6 +10,7 @@ include:
           allow_failure: false
           when: on_success
         - when: never
+  - remote: 'https://raw.githubusercontent.com/fallow-rs/fallow/aaaec796f5449810b9ecf82ed7e62b775d4d1ef3/ci/gitlab-ci.yml'
 
 stages:
   - install
@@ -23,6 +24,9 @@ variables:
   NODE_VERSION: 24.15.0
   NPM_VERSION: 12.1.0
   npm_config_cache: "$CI_PROJECT_DIR/.npm"
+  # The fallow template sets GIT_DEPTH 0 pipeline-wide; restore a shallow
+  # default for all other jobs. Fallow jobs override it back to full history.
+  GIT_DEPTH: "50"
 
 .rule-mr: &rule-mr
   - if: &if-merge-request "$CI_MERGE_REQUEST_ID"
@@ -125,3 +129,42 @@ code_quality:
     expire_in: 7 days
     reports:
       codequality: gl-code-quality-report.json
+
+# -------------------------------------------------------------------------
+# Fallow: dead-code gate
+# Quarantine-first policy: the baseline in fallow-baselines/ holds the
+# inherited backlog; MRs only ever fail for newly introduced dead code.
+# Template pinned to the v3.32.0 tag commit (immutable SHA), included
+# remotely per the fallow docs.
+# -------------------------------------------------------------------------
+fallow-mr:
+  extends: .fallow
+  stage: check
+  image: node:22-alpine
+  tags: [shared, standard]
+  # The entry array in .fallowrc.json defines the fallow graph roots and
+  # must stay in sync with the React Native app entry (index.tsx, which
+  # pulls in expo-router routes and the share extension bundle): a new
+  # root bundle without a matching line there gets its whole subtree
+  # reported as unused code by this job.
+  variables:
+    GIT_DEPTH: "0"
+    FALLOW_VERSION: "3.32.0"
+    FALLOW_COMMAND: "audit"
+  # Audit mode never writes the comment/review sidecars the template lists,
+  # so keep only the artifacts this command produces and silence the
+  # "no matching files" runner warnings on every pipeline. Re-add the
+  # template paths if FALLOW_COMMENT or FALLOW_REVIEW are ever enabled.
+  artifacts:
+    when: always
+    paths:
+      - fallow-results.json
+      - fallow-analysis-args.bin
+      - fallow-gates.env
+    reports:
+      codequality:
+        - gl-code-quality-report.json
+      dotenv: fallow-gates.env
+    expire_in: 30 days
+  rules:
+    - *rule-mr

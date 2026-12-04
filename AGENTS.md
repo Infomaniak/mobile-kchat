@@ -412,6 +412,20 @@ Components use hierarchical testIDs: `component.subcomponent.element`
 - **Native rebuilds**: 10-30 minutes (avoid unless necessary)
 - **Pre-commit hook**: Runs ESLint + incremental TypeScript checking
 
+## Fallow
+
+Fallow analyzes the whole JS/TS graph (unused code, dependency hygiene, circular dependencies) with a quarantine-first policy: the baseline in `fallow-baselines/dead-code.json` holds the inherited backlog, and the CI job `fallow-mr` only fails MRs for newly introduced dead code. Run it locally with `npx fallow@3.32.0` (not a committed dependency). `node scripts/generate-assets.js` first if `dist/assets/` is missing; `@assets/*` imports are suppressed via `ignoreUnresolvedImports` in `.fallowrc.json`.
+
+| When the agent is about to... | Run |
+|---|---|
+| delete an "unused" export or file | `npx fallow@3.32.0 dead-code --trace <file>:<export>` |
+| prove a TypeScript symbol's exact consumers before refactoring | `npx fallow@3.32.0 dead-code --type-aware --symbol-impact <file>:<export-or-class.method>` |
+| delete an "unused" dependency | `npx fallow@3.32.0 dead-code --trace-dependency <name>` |
+| commit or open a PR | `npx fallow@3.32.0 audit --base <ref>` |
+| re-baseline after deleting dead code | `npx fallow@3.32.0 dead-code --save-baseline fallow-baselines/dead-code.json` |
+
+The `entry` array in `.fallowrc.json` defines the fallow graph roots and must stay in sync with the React Native entry (`index.tsx`, which pulls in expo-router routes and the share extension bundle): a new root bundle without a matching line there gets its whole subtree reported as unused code.
+
 ### Known Issues
 - Many components require `theme` prop - check for `useTheme()` hook in parent component
 
