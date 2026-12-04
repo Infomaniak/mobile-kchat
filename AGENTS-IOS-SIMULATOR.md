@@ -122,9 +122,9 @@ npm run ios -- --simulator="iPhone 16e"
 If `npm run ios` fails, run xcodebuild directly for clearer errors:
 
 ```bash
-xcodebuild -workspace ios/Mattermost.xcworkspace \
+xcodebuild -workspace ios/kChat.xcworkspace \
   -configuration Debug \
-  -scheme Mattermost \
+  -scheme kChat \
   -destination 'platform=iOS Simulator,name=iPhone 17 Pro' \
   2>&1 | grep -E "error:|fatal error"
 ```
@@ -149,7 +149,7 @@ arch -x86_64 pod install
 For complex build issues, open in Xcode for better debugging:
 
 ```bash
-open ios/Mattermost.xcworkspace
+open ios/kChat.xcworkspace
 ```
 
 Then select your simulator target and press Cmd+B to build.

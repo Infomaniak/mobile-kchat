@@ -29,6 +29,8 @@ When testing features that require mobile device interaction:
 
 > **iOS Simulator Setup:** For detailed iOS simulator setup instructions, troubleshooting CocoaPods issues, and build debugging, see [AGENTS-IOS-SIMULATOR.md](./AGENTS-IOS-SIMULATOR.md).
 
+> **Reusing Existing Builds:** Before rebuilding natively (10-30 min per worktree), check whether the app is already installed on the simulator/emulator and reuse it — see [AGENTS-REUSING-BUILDS.md](./AGENTS-REUSING-BUILDS.md).
+
 > **Harness note:** some sections below reference a previous harness's subagent/Task-tool vocabulary. Keep the principles and map them to your own harness's equivalent tools (see your system prompt / available tools).
 
 ```bash
@@ -59,6 +61,21 @@ npm run build:android         # ./scripts/build.sh apk
 # Utilities
 npm run clean                 # Clean build artifacts
 ```
+
+## Local dev server (QA)
+
+The default Metro port collides across parallel checkouts — the #1 cause of reproducing against the **wrong bundle** (silent, and it voids any conclusion):
+
+1. Pick a port no other checkout serves: `lsof -nP -iTCP:<port> -sTCP:LISTEN` (parallel worktrees commonly occupy 8081-8099).
+2. Run `npm install` **first**, then start Metro on YOUR port from THIS worktree: `npx react-native start --port <port>`. Metro started with missing `node_modules` serves a foreign RN bundle.
+3. Point the app at YOUR Metro:
+   - Android: `adb reverse tcp:8081 tcp:<port>`, or set the debug server host — the prefs key is `RCT_jsLocation` (exact camelCase casing matters).
+   - iOS: dev menu → "Change Bundle Location" → `127.0.0.1:<port>`.
+4. **Prove the bundle is yours before reproducing anything**: `curl -s "http://localhost:<port>/status"` answers from this worktree, and the app reloads from it. A repro on a suspect bundle is void — rebuild or rewire first.
+5. Emulator: one AVD per worktree (the setup hook boots one automatically). AVDs named `e2e_*`/`detox_*` are reserved for the E2E suite — never drive them manually.
+6. iOS CLI without Simulator.app: `xcrun xcodebuild` + `xcrun simctl` cover boot, install and launch.
+7. Jest does not execute Reanimated worklets — don't assert on animated values in unit tests.
+8. Debug DB (WatermelonDB) on Android lives in the app-private `databases/` dir — inspect on debug builds via `adb shell run-as com.infomaniak.chat ls databases/`.
 
 ## Architecture
 
