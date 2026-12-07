@@ -30,13 +30,16 @@ En cas de doute entre deux niveaux, choisir le plus élevé.
 
 ## Ticket lié
 
-<!-- Convention "Fixes <REF>" dans la DESCRIPTION de la MR : une ref déclenche
-     la résolution seulement avec un mot-clé de résolution (Fixes / Closes /
-     Resolves, etc). Formats : Fixes MOBILE-XXX (short ID Sentry) ou Fixes
-     RM-XXXXXX. Une URL nue sans mot-clé = simple mention, aucune action.
-     Multi-refs OK. -->
+<!-- Convention "fixes <REF>" : mettre la ref dans le TITRE de la MR (qui
+     devient le message du commit de squash) et/ou dans le message du commit,
+     PAS dans cette section. Une ref déclenche la résolution seulement avec un
+     mot-clé de résolution (fixes / closes / resolves, etc). Formats :
+     fixes MOBILE-<ID> (short ID Sentry) ou fixes RM-<ID>. Une URL nue sans
+     mot-clé = simple mention, aucune action. Multi-refs OK. La résolution est
+     ancrée à la release au moment du tag (Sentry parse les commits côté
+     serveur). Exemple de titre : "fix(player): localize button (fixes MOBILE-A1B2)" -->
 
-Fixes MOBILE-XXX
+Pas de ticket lié (sinon, mettre la ref dans le titre de la MR).
 
 ## Checklist
 
