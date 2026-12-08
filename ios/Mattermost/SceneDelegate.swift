@@ -1,5 +1,6 @@
 internal import Expo
 import React
+import react_native_paste_input
 import UIKit
 import os.log
 
@@ -65,6 +66,13 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
             in: window,
             launchOptions: launchOptions
         )
+
+        // reactHost only exists after startReactNative: ExpoReactNativeFactory
+        // creates it here, not in didFinishLaunching. Registering the paste
+        // module there captured a NIL reactHost, so the dynamic subclassing for
+        // paste interception never applied and pasting screenshots from the
+        // iOS 27 keyboard chip did nothing. Re-register now that the host is up.
+        PasteInputModule.setup(factory.rootViewFactory)
 
         // No explicit forwarding of connectionOptions here: on cold start the JS
         // Linking module is not observing yet, so forwards would be dropped. The

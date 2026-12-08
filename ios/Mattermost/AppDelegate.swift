@@ -4,7 +4,6 @@ import React
 import ReactAppDependencyProvider
 import RNKeychain
 import RNNotifications
-import react_native_paste_input
 import mattermost_rnutils
 import mattermost_hardware_keyboard
 import TurboLogIOSNative
@@ -111,9 +110,10 @@ class AppDelegate: ExpoAppDelegate, OrientationLockable, RNAppAuthAuthorizationF
 
         os_log("Mattermost started!!")
 
-        if let factory = reactNativeFactory {
-            PasteInputModule.setup(factory.rootViewFactory)
-        }
+        // NOTE: do not register react_native_paste_input here. The Expo factory's
+        // reactHost only exists once SceneDelegate starts React Native, so a
+        // setup() call in didFinishLaunching captures a nil host and paste
+        // interception silently never applies. See SceneDelegate.scene(_:willConnectTo:).
 
         return result
     }
