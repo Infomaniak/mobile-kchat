@@ -67,6 +67,9 @@ declare class UserModel extends Model {
     /** status : The presence status for the user */
     status: string;
 
+    /** scheduled_absence : The scheduled absence (start/end timestamps) synced from the server, if any */
+    scheduledAbsence: ScheduledAbsence | null;
+
     /** username : The user's username */
     username: string;
 
@@ -107,6 +110,9 @@ declare class UserModel extends Model {
 
     /**  prepareStatus: Prepare the model to update the user status in a batch operation */
     prepareStatus: (status: string) => void;
+
+    /**  prepareScheduledAbsence: Prepare the model to update the user's scheduled absence in a batch operation */
+    prepareScheduledAbsence: (absence: ScheduledAbsence | null) => void;
 
     /* user mentions keys may include @channel, @all, @here depending on notify_props */
     mentionKeys: UserMentionKey[];

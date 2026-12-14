@@ -28,6 +28,7 @@ import {
     getTimezone,
     getUserCustomStatus,
     isCustomStatusExpired as verifyExpiredStatus,
+    isCustomStatusFromAbsence,
 } from '@utils/user';
 
 import ClearAfter from './components/clear_after';
@@ -251,6 +252,15 @@ const CustomStatus = ({
         if (!currentUser) {
             return;
         }
+
+        if (isCustomStatusFromAbsence(currentUser)) {
+            // The custom status set by a scheduled absence is owned by the absence
+            // (webapp parity) and cannot be changed until the absence ends.
+            logDebug('[custom_status] status is owned by a scheduled absence, skipping update');
+            dismissModalAndKeyboard(isTablet, {componentId});
+            return;
+        }
+
         setIsBtnEnabled(false);
 
         if (isStatusSet) {

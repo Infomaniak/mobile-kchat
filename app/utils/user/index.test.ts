@@ -31,9 +31,11 @@ import {
     getUsersByUsername,
     getUserTimezone,
     getUserTimezoneProps,
+    hasScheduledAbsence,
     isBot,
     isChannelAdmin,
     isCustomStatusExpired,
+    isCustomStatusFromAbsence,
     isDeactivated,
     isGuest,
     isRoleInRoles,
@@ -463,6 +465,27 @@ describe('getUserCustomStatus', () => {
     });
 });
 
+describe('isCustomStatusFromAbsence', () => {
+    it('should return true when the custom status is flagged as owned by a scheduled absence', () => {
+        const user = TestHelper.fakeUserModel({
+            props: {customStatus: {emoji: 'palm_tree', text: 'Out of office', duration: '', scheduled_absence: true}},
+        });
+        expect(isCustomStatusFromAbsence(user)).toBe(true);
+    });
+
+    it('should return false when the custom status is not flagged as owned by a scheduled absence', () => {
+        const user = TestHelper.fakeUserModel({
+            props: {customStatus: {emoji: 'smile', text: 'Happy', duration: 'today'}},
+        });
+        expect(isCustomStatusFromAbsence(user)).toBe(false);
+    });
+
+    it('should return false when the user has no custom status', () => {
+        const user = TestHelper.fakeUserModel();
+        expect(isCustomStatusFromAbsence(user)).toBe(false);
+    });
+});
+
 describe('isCustomStatusExpired', () => {
     it('should return true if the custom status is expired', () => {
         const user = TestHelper.fakeUser({
@@ -492,6 +515,53 @@ describe('isCustomStatusExpired', () => {
         const user = TestHelper.fakeUserModel();
         const result = isCustomStatusExpired(user);
         expect(result).toBe(true);
+    });
+});
+
+describe('hasScheduledAbsence', () => {
+    it('should return false if no user is provided', () => {
+        const result = hasScheduledAbsence(undefined);
+        expect(result).toBe(false);
+    });
+
+    it('should return true if the user has a scheduled absence ending in the future', () => {
+        const user = TestHelper.fakeUserModel({
+            status: 'online',
+            scheduledAbsence: {start: Date.now() - 1000, end: Date.now() + 3600000},
+        });
+        const result = hasScheduledAbsence(user);
+        expect(result).toBe(true);
+    });
+
+    it('should return false if the scheduled absence has ended', () => {
+        const user = TestHelper.fakeUserModel({
+            status: 'online',
+            scheduledAbsence: {start: Date.now() - 7200000, end: Date.now() - 3600000},
+        });
+        const result = hasScheduledAbsence(user);
+        expect(result).toBe(false);
+    });
+
+    it('should return true if no scheduled absence is stored but the custom status is flagged and not expired', () => {
+        const user = TestHelper.fakeUserModel({
+            status: 'online',
+            props: {
+                customStatus: JSON.stringify({scheduled_absence: true, duration: 'today', expires_at: '2099-12-31T23:59:59Z'}),
+            },
+        });
+        const result = hasScheduledAbsence(user);
+        expect(result).toBe(true);
+    });
+
+    it('should return false if the custom status flag is set but expired', () => {
+        const user = TestHelper.fakeUserModel({
+            status: 'online',
+            props: {
+                customStatus: JSON.stringify({scheduled_absence: true, duration: 'today', expires_at: '2020-12-31T23:59:59Z'}),
+            },
+        });
+        const result = hasScheduledAbsence(user);
+        expect(result).toBe(false);
     });
 });
 

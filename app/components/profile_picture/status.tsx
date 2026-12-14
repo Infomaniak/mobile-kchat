@@ -5,7 +5,9 @@ import React, {useMemo} from 'react';
 import {Platform, type StyleProp, View, type ViewStyle} from 'react-native';
 
 import UserStatus from '@components/user_status';
+import {General} from '@constants';
 import {makeStyleSheetFromTheme} from '@utils/theme';
+import {hasScheduledAbsence} from '@utils/user';
 
 import type UserModel from '@typings/database/models/servers/user';
 
@@ -45,14 +47,20 @@ const Status = ({author, statusSize, statusStyle, theme}: Props) => {
         {borderRadius: statusSize / 2},
     ]), [statusSize, statusStyle, styles]);
     const isBot = author && (('isBot' in author) ? author.isBot : author.is_bot);
-    if (author?.status && !isBot) {
+
+    // Only database-backed users carry scheduledAbsence; they always resolve a status
+    // (raw presence, falling back to offline) so the combined absence badge can render.
+    const isAbsent = Boolean(author && 'scheduledAbsence' in author && hasScheduledAbsence(author));
+    const status = author && 'scheduledAbsence' in author ? (author.status || General.OFFLINE) : author?.status;
+    if (status && !isBot) {
         return (
             <View
                 style={containerStyle}
             >
                 <UserStatus
                     size={statusSize}
-                    status={author.status}
+                    status={status}
+                    isAbsent={isAbsent}
                 />
             </View>
         );

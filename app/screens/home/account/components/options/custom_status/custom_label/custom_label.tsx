@@ -79,7 +79,7 @@ const CustomLabel = ({customStatus, isCustomStatusExpirySupported, isStatusSet, 
                     testID='account.custom_status.failure_message'
                 />
             )}
-            {isStatusSet && (
+            {isStatusSet && !customStatus.scheduled_absence && (
                 <View style={styles.clearButton}>
                     <ClearButton
                         handlePress={onClearCustomStatus}

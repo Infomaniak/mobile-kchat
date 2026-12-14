@@ -10,6 +10,11 @@ import FormattedText from '@components/formatted_text';
 import SlideUpPanelItem, {ITEM_HEIGHT} from '@components/slide_up_panel_item';
 import StatusLabel from '@components/status_label';
 import UserStatusIndicator from '@components/user_status';
+import AbsenceIcon from '@components/user_status/absence_icon';
+import CheckCircleOutlineIcon from '@components/user_status/check_circle_outline_icon';
+import CircleOutlineIcon from '@components/user_status/circle_outline_icon';
+import ClockOutlineIcon from '@components/user_status/clock_outline_icon';
+import MinusCircleOutlineIcon from '@components/user_status/minus_circle_outline_icon';
 import General from '@constants/general';
 import {useServerUrl} from '@context/server';
 import {useTheme} from '@context/theme';
@@ -20,7 +25,7 @@ import {bottomSheet, dismissBottomSheet, dismissModal} from '@screens/navigation
 import {bottomSheetSnapPoint} from '@utils/helpers';
 import {changeOpacity, makeStyleSheetFromTheme} from '@utils/theme';
 import {typography} from '@utils/typography';
-import {confirmOutOfOfficeDisabled} from '@utils/user';
+import {confirmOutOfOfficeDisabled, hasScheduledAbsence} from '@utils/user';
 
 import type UserModel from '@typings/database/models/servers/user';
 
@@ -51,6 +56,69 @@ const getStyleSheet = makeStyleSheetFromTheme((theme) => {
 
 const {OUT_OF_OFFICE, OFFLINE, AWAY, ONLINE, DND} = General;
 
+// The filled status glyphs (CompassIcon) draw their disc at ~18dp inside a 24dp box:
+// render the outline SVGs at the same visual size, centered in the same box, so the
+// status rows keep the same icon size with and without an active absence.
+const OUTLINE_ICON_SIZE = 18;
+const outlineIconBoxStyle = {width: 24, height: 24, alignItems: 'center' as const, justifyContent: 'center' as const};
+
+const getStatusIcon = (status: string, theme: Theme, isAbsent: boolean, testID?: string) => {
+    if (!isAbsent) {
+        return (
+            <UserStatusIndicator
+                size={24}
+                status={status}
+            />
+        );
+    }
+
+    const outlineIcon = (icon: React.ReactNode) => (
+        <View style={outlineIconBoxStyle}>{icon}</View>
+    );
+
+    switch (status) {
+        case ONLINE:
+            return outlineIcon(
+                <CheckCircleOutlineIcon
+                    size={OUTLINE_ICON_SIZE}
+                    color={theme.onlineIndicator}
+                    testID={testID}
+                />,
+            );
+        case AWAY:
+            return outlineIcon(
+                <ClockOutlineIcon
+                    size={OUTLINE_ICON_SIZE}
+                    color={theme.awayIndicator}
+                    testID={testID}
+                />,
+            );
+        case DND:
+            return outlineIcon(
+                <MinusCircleOutlineIcon
+                    size={OUTLINE_ICON_SIZE}
+                    color={theme.dndIndicator}
+                    testID={testID}
+                />,
+            );
+        case OUT_OF_OFFICE:
+            return outlineIcon(
+                <AbsenceIcon
+                    size={OUTLINE_ICON_SIZE}
+                    testID={testID}
+                />,
+            );
+        default:
+            return outlineIcon(
+                <CircleOutlineIcon
+                    size={OUTLINE_ICON_SIZE}
+                    color={changeOpacity('#B8B8B8', 0.64)}
+                    testID={testID}
+                />,
+            );
+    }
+};
+
 type Props = {
     currentUser: UserModel;
 };
@@ -61,6 +129,7 @@ const UserStatus = ({currentUser}: Props) => {
     const styles = getStyleSheet(theme);
 
     const isTablet = useIsTablet();
+    const isAbsent = hasScheduledAbsence(currentUser);
 
     const updateStatus = useCallback((status: string) => {
         const userStatus = {
@@ -98,8 +167,7 @@ const UserStatus = ({currentUser}: Props) => {
                         </View>
                     )}
                     <SlideUpPanelItem
-                        leftIcon='check-circle'
-                        leftIconStyles={{color: theme.onlineIndicator}}
+                        leftElement={getStatusIcon(ONLINE, theme, isAbsent, 'user_status.indicator.check_outline')}
                         onPress={() => setUserStatus(ONLINE)}
                         testID='user_status.online.option'
                         text={intl.formatMessage({
@@ -109,8 +177,7 @@ const UserStatus = ({currentUser}: Props) => {
                         textStyles={styles.label}
                     />
                     <SlideUpPanelItem
-                        leftIcon='clock'
-                        leftIconStyles={{color: theme.awayIndicator}}
+                        leftElement={getStatusIcon(AWAY, theme, isAbsent, 'user_status.indicator.clock_outline')}
                         onPress={() => setUserStatus(AWAY)}
                         testID='user_status.away.option'
                         text={intl.formatMessage({
@@ -120,8 +187,7 @@ const UserStatus = ({currentUser}: Props) => {
                         textStyles={styles.label}
                     />
                     <SlideUpPanelItem
-                        leftIcon='minus-circle'
-                        leftIconStyles={{color: theme.dndIndicator}}
+                        leftElement={getStatusIcon(DND, theme, isAbsent, 'user_status.indicator.minus_outline')}
                         onPress={() => setUserStatus(DND)}
                         testID='user_status.dnd.option'
                         text={intl.formatMessage({
@@ -131,8 +197,7 @@ const UserStatus = ({currentUser}: Props) => {
                         textStyles={styles.label}
                     />
                     <SlideUpPanelItem
-                        leftIcon='circle-outline'
-                        leftIconStyles={{color: changeOpacity('#B8B8B8', 0.64)}}
+                        leftElement={getStatusIcon(OFFLINE, theme, isAbsent, 'user_status.indicator.circle_outline')}
                         onPress={() => setUserStatus(OFFLINE)}
                         testID='user_status.offline.option'
                         text={intl.formatMessage({
@@ -155,6 +220,7 @@ const UserStatus = ({currentUser}: Props) => {
         });
     }, [
         intl,
+        isAbsent,
         isTablet,
         setUserStatus,
         styles,
@@ -167,10 +233,7 @@ const UserStatus = ({currentUser}: Props) => {
             testID='account.user_presence.option'
         >
             <View style={styles.body}>
-                <UserStatusIndicator
-                    size={24}
-                    status={currentUser.status}
-                />
+                {getStatusIcon(currentUser.status, theme, isAbsent, 'user_status.indicator.row')}
                 <StatusLabel
                     labelStyle={[styles.label, styles.spacer]}
                     status={currentUser.status}

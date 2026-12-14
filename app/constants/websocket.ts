@@ -42,6 +42,7 @@ const WebsocketEvents = {
     PREFERENCES_DELETED: 'preferences_deleted',
     EPHEMERAL_MESSAGE: 'ephemeral_message',
     STATUS_CHANGED: 'status_change',
+    SCHEDULED_ABSENCE_UPDATED: 'scheduled_absence_updated',
     PING: 'ping',
     PONG: 'pong',
     HELLO: 'hello',

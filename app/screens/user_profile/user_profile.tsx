@@ -14,7 +14,7 @@ import useDidMount from '@hooks/did_mount';
 import {getLocaleFromLanguage} from '@i18n';
 import BottomSheet from '@screens/bottom_sheet';
 import {bottomSheetSnapPoint} from '@utils/helpers';
-import {getUserCustomStatus, getUserTimezone, isCustomStatusExpired} from '@utils/user';
+import {getUserCustomStatus, getUserTimezone, hasScheduledAbsence, isCustomStatusExpired} from '@utils/user';
 
 import ManageUserOptions, {DIVIDER_MARGIN} from './manage_user_options';
 import UserProfileOptions, {type OptionsType} from './options';
@@ -130,6 +130,7 @@ const UserProfile = ({
     }
 
     const showCustomStatus = isCustomStatusEnabled && Boolean(customStatus) && !user.isBot && !isCustomStatusExpired(user) && !isWebHook;
+    const showAbsence = !user.isBot && !manageMode && !isWebHook;
     const showUserProfileOptions = shouldShowUserProfileOptions({
         channelContext,
         isDirectMessageWithUser,
@@ -154,8 +155,10 @@ const UserProfile = ({
             title += showOptions === 'all' ? OPTIONS_HEIGHT : SINGLE_OPTION_HEIGHT;
         }
 
+        const hasAbsence = hasScheduledAbsence(user);
         const optionsCount = [
             showCustomStatus,
+            showAbsence && hasAbsence,
             showNickname,
             showPosition,
             showLocalTime,
@@ -185,10 +188,12 @@ const UserProfile = ({
         headerText,
         showUserProfileOptions,
         showCustomStatus,
+        showAbsence,
         showNickname,
         showPosition,
         showLocalTime,
         showEmail,
+        user,
         manageMode,
         bottom,
         showOptions,
@@ -231,6 +236,7 @@ const UserProfile = ({
                 {!manageMode && (
                     <UserInfo
                         localTime={localTime}
+                        showAbsence={showAbsence}
                         showCustomStatus={showCustomStatus}
                         showNickname={showNickname}
                         showPosition={showPosition}

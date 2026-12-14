@@ -4,7 +4,7 @@
 import React from 'react';
 
 import {General} from '@constants';
-import {renderWithIntlAndTheme} from '@test/intl-test-helper';
+import {renderWithIntlAndTheme, screen} from '@test/intl-test-helper';
 
 import UserStatus from './';
 
@@ -52,5 +52,79 @@ describe('UserStatus', () => {
         );
 
         expect(wrapper.toJSON()).toMatchSnapshot();
+    });
+
+    test('should render offline indicator with offline testID by default', () => {
+        renderWithIntlAndTheme(
+            <UserStatus {...baseProps}/>,
+        );
+
+        const indicator = screen.getByTestId(`user_status.indicator.${General.OFFLINE}`);
+        expect(indicator).toBeOnTheScreen();
+    });
+
+    test('should render online absence indicator when absent and online', () => {
+        renderWithIntlAndTheme(
+            <UserStatus
+                {...baseProps}
+                status={General.ONLINE}
+                isAbsent={true}
+            />,
+        );
+
+        const indicator = screen.getByTestId('user_status.indicator.absence_online');
+        expect(indicator).toBeOnTheScreen();
+    });
+
+    test('should render dnd absence indicator when absent and dnd', () => {
+        renderWithIntlAndTheme(
+            <UserStatus
+                {...baseProps}
+                status={General.DND}
+                isAbsent={true}
+            />,
+        );
+
+        const indicator = screen.getByTestId('user_status.indicator.absence_dnd');
+        expect(indicator).toBeOnTheScreen();
+    });
+
+    test('should render plain absence indicator when absent and away', () => {
+        renderWithIntlAndTheme(
+            <UserStatus
+                {...baseProps}
+                status={General.AWAY}
+                isAbsent={true}
+            />,
+        );
+
+        const indicator = screen.getByTestId('user_status.indicator.absence');
+        expect(indicator).toBeOnTheScreen();
+    });
+
+    test('should render plain absence indicator when absent and offline', () => {
+        renderWithIntlAndTheme(
+            <UserStatus
+                {...baseProps}
+                status={General.OFFLINE}
+                isAbsent={true}
+            />,
+        );
+
+        const indicator = screen.getByTestId('user_status.indicator.absence');
+        expect(indicator).toBeOnTheScreen();
+    });
+
+    test('should not render absence variants when not absent', () => {
+        renderWithIntlAndTheme(
+            <UserStatus
+                {...baseProps}
+                status={General.ONLINE}
+                isAbsent={false}
+            />,
+        );
+
+        expect(screen.queryByTestId('user_status.indicator.absence_online')).toBeNull();
+        expect(screen.getByTestId(`user_status.indicator.${General.ONLINE}`)).toBeOnTheScreen();
     });
 });

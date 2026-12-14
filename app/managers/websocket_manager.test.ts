@@ -4,9 +4,12 @@
 import NetInfo from '@react-native-community/netinfo';
 import {AppState, DeviceEventEmitter, type AppStateStatus} from 'react-native';
 
+import {fetchStatusByIds, fetchTeamScheduledAbsences} from '@actions/remote/user';
 import WebSocketClient from '@client/websocket';
 import {Events} from '@constants';
 import DatabaseManager from '@database/manager';
+import {getCurrentTeamId} from '@queries/servers/system';
+import TestHelper from '@test/test_helper';
 import {isMainActivity} from '@utils/helpers';
 
 import WebsocketManager from './websocket_manager';
@@ -16,6 +19,10 @@ import type {ServerDatabase} from '@typings/database/database';
 jest.mock('@actions/remote/user');
 jest.mock('@actions/websocket/event');
 jest.mock('@client/websocket');
+jest.mock('@queries/servers/system', () => ({
+    ...jest.requireActual('@queries/servers/system'),
+    getCurrentTeamId: jest.fn(),
+}));
 jest.mock('@utils/helpers');
 
 let capturedAppStateCallback: ((state: AppStateStatus) => void) | undefined;
@@ -49,7 +56,7 @@ describe('WebsocketManager - background/foreground reconnection', () => {
 
         jest.spyOn(NetInfo, 'fetch').mockResolvedValue({isConnected: true, type: 'wifi'} as any);
 
-        await DatabaseManager.init([mockServerUrl]);
+        await TestHelper.setupServerDatabase(mockServerUrl);
 
         // Mock getActiveServerUrl so openAll can identify the active server
         (DatabaseManager as any).getActiveServerUrl = jest.fn().mockResolvedValue(mockServerUrl);
@@ -212,5 +219,42 @@ describe('WebsocketManager - background/foreground reconnection', () => {
 
         // Ensure clients are closed when network drops
         expect(mockWebSocketClient.close).toHaveBeenCalledWith(true);
+    });
+
+    it('should include the current user in the periodic status updates', async () => {
+        expect(mockCallbacks.connected).toBeDefined();
+        jest.mocked(fetchStatusByIds).mockClear();
+
+        mockCallbacks.connected!();
+        await new Promise((resolve) => setTimeout(resolve, 0));
+
+        expect(fetchStatusByIds).toHaveBeenCalledWith(
+            mockServerUrl,
+            expect.arrayContaining([TestHelper.basicUser!.id]),
+        );
+    });
+
+    it('should refetch the active server statuses when returning to foreground', async () => {
+        jest.mocked(fetchStatusByIds).mockClear();
+
+        capturedAppStateCallback!('background');
+        capturedAppStateCallback!('active');
+        await new Promise((resolve) => setTimeout(resolve, 0));
+
+        expect(fetchStatusByIds).toHaveBeenCalledWith(
+            mockServerUrl,
+            expect.arrayContaining([TestHelper.basicUser!.id]),
+        );
+    });
+
+    it('should refetch the active server scheduled absences when returning to foreground', async () => {
+        jest.mocked(getCurrentTeamId).mockResolvedValue('mock-team-id');
+        jest.mocked(fetchTeamScheduledAbsences).mockClear();
+
+        capturedAppStateCallback!('background');
+        capturedAppStateCallback!('active');
+        await new Promise((resolve) => setTimeout(resolve, 50));
+
+        expect(fetchTeamScheduledAbsences).toHaveBeenCalledWith(mockServerUrl, 'mock-team-id');
     });
 });

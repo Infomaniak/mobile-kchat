@@ -19,7 +19,7 @@ export interface ClientTeamsMix {
     getMyTeams: (groupLabel?: RequestGroupLabel) => Promise<Team[]>;
     getTeamsForUser: (userId: string) => Promise<Team[]>;
     getMyTeamMembers: (groupLabel?: RequestGroupLabel) => Promise<TeamMembership[]>;
-    getTeamMembers: (teamId: string, page?: number, perPage?: number) => Promise<TeamMembership[]>;
+    getTeamMembers: (teamId: string, page?: number, perPage?: number, options?: {status?: string}) => Promise<TeamMembership[]>;
     getTeamMember: (teamId: string, userId: string, groupLabel?: RequestGroupLabel) => Promise<TeamMembership>;
     getTeamMembersByIds: (teamId: string, userIds: string[]) => Promise<TeamMembership[]>;
     addToTeam: (teamId: string, userId: string) => Promise<TeamMembership>;
@@ -103,9 +103,9 @@ const ClientTeams = <TBase extends Constructor<ClientBase>>(superclass: TBase) =
         );
     };
 
-    getTeamMembers = async (teamId: string, page = 0, perPage = PER_PAGE_DEFAULT) => {
+    getTeamMembers = async (teamId: string, page = 0, perPage = PER_PAGE_DEFAULT, options?: {status?: string}) => {
         return this.doFetch(
-            `${this.getTeamMembersRoute(teamId)}${buildQueryString({page, per_page: perPage})}`,
+            `${this.getTeamMembersRoute(teamId)}${buildQueryString({page, per_page: perPage, ...options})}`,
             {method: 'get'},
         );
     };

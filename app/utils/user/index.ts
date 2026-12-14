@@ -226,6 +226,10 @@ export const getUserCustomStatus = (user?: UserModel | UserProfile): UserCustomS
     }
 };
 
+export function isCustomStatusFromAbsence(user?: UserModel | UserProfile) {
+    return getUserCustomStatus(user)?.scheduled_absence === true;
+}
+
 export function isCustomStatusExpired(user?: UserModel | UserProfile) {
     if (!user) {
         return true;
@@ -245,6 +249,20 @@ export function isCustomStatusExpired(user?: UserModel | UserProfile) {
     const timezone = getUserTimezone(user);
     const currentTime = timezone ? moment.tz(timezone) : moment();
     return currentTime.isSameOrAfter(expiryTime);
+}
+
+export function hasScheduledAbsence(user?: UserModel): boolean {
+    if (!user) {
+        return false;
+    }
+
+    const absence = user.scheduledAbsence;
+    if (absence && absence.end > Date.now()) {
+        return true;
+    }
+
+    const customStatus = getUserCustomStatus(user);
+    return Boolean(customStatus?.scheduled_absence && !isCustomStatusExpired(user));
 }
 
 export function confirmOutOfOfficeDisabled(intl: IntlShape, status: string, updateStatus: (status: string) => void) {

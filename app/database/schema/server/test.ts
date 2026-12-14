@@ -52,7 +52,7 @@ const {
 describe('*** Test schema for SERVER database ***', () => {
     it('=> The SERVER SCHEMA should strictly match', () => {
         expect(serverSchema).toEqual({
-            version: 11, // IK change to match our schema version
+            version: 12, // IK change to match our schema version
             unsafeSql: undefined,
             tables: {
                 [CATEGORY]: {
@@ -710,6 +710,7 @@ describe('*** Test schema for SERVER database ***', () => {
                         props: {name: 'props', type: 'string'},
                         remote_id: {name: 'remote_id', type: 'string', isOptional: true},
                         roles: {name: 'roles', type: 'string'},
+                        scheduled_absence: {name: 'scheduled_absence', type: 'string', isOptional: true},
                         status: {name: 'status', type: 'string'},
                         timezone: {name: 'timezone', type: 'string'},
                         update_at: {name: 'update_at', type: 'number'},
@@ -734,6 +735,7 @@ describe('*** Test schema for SERVER database ***', () => {
                         {name: 'props', type: 'string'},
                         {name: 'remote_id', type: 'string', isOptional: true},
                         {name: 'roles', type: 'string'},
+                        {name: 'scheduled_absence', type: 'string', isOptional: true},
                         {name: 'status', type: 'string'},
                         {name: 'timezone', type: 'string'},
                         {name: 'update_at', type: 'number'},

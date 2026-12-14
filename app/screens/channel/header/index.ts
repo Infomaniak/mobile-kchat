@@ -6,13 +6,11 @@ import React from 'react';
 import {of as of$} from 'rxjs';
 import {combineLatestWith, switchMap} from 'rxjs/operators';
 
-import {General} from '@constants';
 import {observeChannel, observeChannelInfo} from '@queries/servers/channel';
 import {observeConfigBooleanValue, observeCurrentTeamId, observeCurrentUserId} from '@queries/servers/system';
-import {observeUser} from '@queries/servers/user';
+import {observeDmTeammate} from '@queries/servers/user';
 import {
     getUserCustomStatus,
-    getUserIdFromChannelName,
     isCustomStatusExpired as checkCustomStatusIsExpired,
 } from '@utils/user';
 
@@ -33,17 +31,7 @@ const enhanced = withObservables(['channelId'], ({channelId, database}: OwnProps
     const channelType = channel.pipe(switchMap((c) => of$(c?.type)));
     const channelInfo = observeChannelInfo(database, channelId);
 
-    const dmUser = currentUserId.pipe(
-        combineLatestWith(channel),
-        switchMap(([userId, c]) => {
-            if (c?.type === General.DM_CHANNEL) {
-                const teammateId = getUserIdFromChannelName(userId, c.name);
-                return observeUser(database, teammateId);
-            }
-
-            return of$(undefined);
-        }),
-    );
+    const dmUser = observeDmTeammate(database, currentUserId, channel);
 
     const isOwnDirectMessage = currentUserId.pipe(
         combineLatestWith(dmUser),

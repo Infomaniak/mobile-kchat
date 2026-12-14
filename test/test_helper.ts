@@ -571,6 +571,7 @@ class TestHelperSingleton {
             highlightKeys: [],
             termsOfServiceId: '',
             termsOfServiceCreateAt: 0,
+            scheduledAbsence: null,
 
             channelsCreated: this.fakeQuery([]),
             channels: this.fakeQuery([]),
@@ -582,6 +583,7 @@ class TestHelperSingleton {
             threadParticipations: this.fakeQuery([]),
 
             prepareStatus: () => null,
+            prepareScheduledAbsence: () => null,
 
             ...overwrite,
         };

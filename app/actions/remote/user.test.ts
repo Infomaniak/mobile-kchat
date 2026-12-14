@@ -3,7 +3,7 @@
 
 /* eslint-disable max-lines */
 
-import {SYSTEM_IDENTIFIERS} from '@constants/database';
+import {MM_TABLES, SYSTEM_IDENTIFIERS} from '@constants/database';
 import DatabaseManager from '@database/manager';
 import NetworkManager from '@managers/network_manager';
 
@@ -13,6 +13,7 @@ import {
     fetchProfilesInGroupChannels,
     type ProfilesInChannelRequest,
     fetchProfilesPerChannels,
+    fetchTeamScheduledAbsences,
     updateMe,
     fetchUserOrGroupsByMentionNames,
     fetchUsersByUsernames,
@@ -42,6 +43,10 @@ import {
 } from './user';
 
 import type ServerDataOperator from '@database/operator/server_data_operator';
+import type TeamMembershipModel from '@typings/database/models/servers/team_membership';
+import type UserModel from '@typings/database/models/servers/user';
+
+const {SERVER: {TEAM_MEMBERSHIP}} = MM_TABLES;
 
 const serverUrl = 'baseHandler.test.com';
 let operator: ServerDataOperator;
@@ -93,6 +98,7 @@ const mockClient = {
     getTeamMember: jest.fn((id: string, userId: string) => ({id: userId + '-' + id, user_id: userId, team_id: id, roles: ''})),
     getChannelMember: jest.fn((cid: string, userId: string) => ({id: userId + '-' + cid, user_id: userId, channel_id: cid, roles: ''})),
     getTimezones: jest.fn(() => ['EST']),
+    getTeamMembers: jest.fn(),
     getCustomProfileAttributeFields: jest.fn(),
     getCustomProfileAttributeValues: jest.fn(),
     updateCustomProfileAttributeValues: jest.fn(),
@@ -499,6 +505,127 @@ describe('user status', () => {
         const result = await unsetCustomStatus(serverUrl);
         expect(result).toBeDefined();
         expect(result.error).toBeUndefined();
+    });
+});
+
+describe('fetchTeamScheduledAbsences', () => {
+    const absence = {start: 1000, end: 2000};
+
+    const getDatabaseUser = async (userId: string): Promise<UserModel> => {
+        const {database} = DatabaseManager.getServerDatabaseAndOperator(serverUrl);
+        return database.get('User').find(userId) as Promise<UserModel>;
+    };
+
+    const createTeamMembership = async (userId: string) => {
+        const {database} = DatabaseManager.getServerDatabaseAndOperator(serverUrl);
+        await database.write(async () => {
+            await database.get<TeamMembershipModel>(TEAM_MEMBERSHIP).create((tm) => {
+                tm._raw.id = `${teamId}-${userId}`;
+                tm.teamId = teamId;
+                tm.userId = userId;
+            });
+        });
+    };
+
+    it('should handle not found database', async () => {
+        const result = await fetchTeamScheduledAbsences('foo', teamId);
+        expect(result?.error).toBeDefined();
+    });
+
+    it('should store scheduled absences for database users', async () => {
+        await operator.handleUsers({users: [user1, user2], prepareRecordsOnly: false});
+        mockClient.getTeamMembers.mockResolvedValueOnce([
+            {user_id: user1.id, scheduled_absence: absence},
+            {user_id: user2.id, scheduled_absence: null},
+        ]);
+
+        const result = await fetchTeamScheduledAbsences(serverUrl, teamId);
+
+        expect(result.error).toBeUndefined();
+        expect(result.absences).toEqual({[user1.id]: absence, [user2.id]: null});
+        expect((await getDatabaseUser(user1.id)).scheduledAbsence).toEqual(absence);
+        expect((await getDatabaseUser(user2.id)).scheduledAbsence ?? null).toBeNull();
+    });
+
+    it('should key the absences by the membership id when the server returns a numeric user id', async () => {
+        // kChat prod flavor: TeamMembership.id is the user uuid and user_id is numeric
+        await operator.handleUsers({users: [user1], prepareRecordsOnly: false});
+        mockClient.getTeamMembers.mockResolvedValueOnce([
+            {id: user1.id, user_id: '123456', scheduled_absence: absence},
+        ]);
+
+        const result = await fetchTeamScheduledAbsences(serverUrl, teamId);
+
+        expect(result.error).toBeUndefined();
+        expect(result.absences).toEqual({[user1.id]: absence});
+        expect((await getDatabaseUser(user1.id)).scheduledAbsence).toEqual(absence);
+    });
+
+    it('should clear a stored scheduled absence when the server returns null', async () => {
+        await operator.handleUsers({users: [user1], prepareRecordsOnly: false});
+        mockClient.getTeamMembers.mockResolvedValueOnce([{user_id: user1.id, scheduled_absence: absence}]);
+        await fetchTeamScheduledAbsences(serverUrl, teamId);
+
+        mockClient.getTeamMembers.mockResolvedValueOnce([{user_id: user1.id, scheduled_absence: null}]);
+        const result = await fetchTeamScheduledAbsences(serverUrl, teamId);
+
+        expect(result.error).toBeUndefined();
+        expect((await getDatabaseUser(user1.id)).scheduledAbsence ?? null).toBeNull();
+    });
+
+    it('should clear the stored absence of a member that dropped out of the active team members', async () => {
+        await operator.handleUsers({users: [user1], prepareRecordsOnly: false});
+        mockClient.getTeamMembers.mockResolvedValueOnce([{user_id: user1.id, scheduled_absence: absence}]);
+        await fetchTeamScheduledAbsences(serverUrl, teamId);
+        await createTeamMembership(user1.id);
+
+        mockClient.getTeamMembers.mockResolvedValueOnce([]);
+        const result = await fetchTeamScheduledAbsences(serverUrl, teamId);
+
+        expect(result.error).toBeUndefined();
+        expect((await getDatabaseUser(user1.id)).scheduledAbsence ?? null).toBeNull();
+    });
+
+    it('should keep the stored absence of a user that is not a member of the synced team', async () => {
+        await operator.handleUsers({users: [user1], prepareRecordsOnly: false});
+        mockClient.getTeamMembers.mockResolvedValueOnce([{user_id: user1.id, scheduled_absence: absence}]);
+        await fetchTeamScheduledAbsences(serverUrl, teamId);
+
+        mockClient.getTeamMembers.mockResolvedValueOnce([]);
+        const result = await fetchTeamScheduledAbsences(serverUrl, teamId);
+
+        expect(result.error).toBeUndefined();
+        expect((await getDatabaseUser(user1.id)).scheduledAbsence).toEqual(absence);
+    });
+
+    it('should paginate until a partial page is received', async () => {
+        await operator.handleUsers({users: [user1], prepareRecordsOnly: false});
+        const page0 = Array.from({length: 200}, (_, i) => ({user_id: `page0user${i}`, scheduled_absence: null}));
+        mockClient.getTeamMembers.mockResolvedValueOnce(page0);
+        mockClient.getTeamMembers.mockResolvedValueOnce([{user_id: user1.id, scheduled_absence: absence}]);
+
+        const result = await fetchTeamScheduledAbsences(serverUrl, teamId);
+
+        expect(result.error).toBeUndefined();
+        expect(mockClient.getTeamMembers).toHaveBeenNthCalledWith(1, teamId, 0, 200, {status: '1'});
+        expect(mockClient.getTeamMembers).toHaveBeenNthCalledWith(2, teamId, 1, 200, {status: '1'});
+        expect(Object.keys(result.absences ?? {}).length).toBe(201);
+        expect(result.absences?.[user1.id]).toEqual(absence);
+        expect((await getDatabaseUser(user1.id)).scheduledAbsence).toEqual(absence);
+    });
+
+    it('should ignore users that are not stored in the database', async () => {
+        await operator.handleUsers({users: [user1], prepareRecordsOnly: false});
+        mockClient.getTeamMembers.mockResolvedValueOnce([
+            {user_id: 'unknownuserid', scheduled_absence: absence},
+            {user_id: user1.id, scheduled_absence: absence},
+        ]);
+
+        const result = await fetchTeamScheduledAbsences(serverUrl, teamId);
+
+        expect(result.error).toBeUndefined();
+        expect(result.absences).toEqual({unknownuserid: absence, [user1.id]: absence});
+        expect((await getDatabaseUser(user1.id)).scheduledAbsence).toEqual(absence);
     });
 });
 

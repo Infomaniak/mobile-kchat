@@ -2,19 +2,20 @@
 // See LICENSE.txt for license information.
 
 import {Database, Q} from '@nozbe/watermelondb';
-import {combineLatest, of as of$} from 'rxjs';
-import {distinctUntilChanged, map, switchMap} from 'rxjs/operators';
+import {combineLatest, of as of$, type Observable} from 'rxjs';
+import {combineLatestWith, distinctUntilChanged, map, switchMap} from 'rxjs/operators';
 
 import {General} from '@constants';
 import {MM_TABLES} from '@constants/database';
 import {getTeammateNameDisplaySetting} from '@helpers/api/preference';
 import {sanitizeLikeString} from '@helpers/database';
-import {isSystemAdmin} from '@utils/user';
+import {isSystemAdmin, getUserIdFromChannelName} from '@utils/user';
 
 import {queryDisplayNamePreferences} from './preference';
 import {observeCurrentUserId, observeLicense, getCurrentUserId, getConfig, getLicense, observeConfigValue} from './system';
 
 import type ServerDataOperator from '@database/operator/server_data_operator';
+import type ChannelModel from '@typings/database/models/servers/channel';
 import type ChannelMembershipModel from '@typings/database/models/servers/channel_membership';
 import type TeamMembershipModel from '@typings/database/models/servers/team_membership';
 import type UserModel from '@typings/database/models/servers/user';
@@ -32,6 +33,21 @@ export const getUserById = async (database: Database, userId: string) => {
 export const observeUser = (database: Database, userId: string) => {
     return database.get<UserModel>(USER).query(Q.where('id', userId), Q.take(1)).observe().pipe(
         switchMap((result) => (result.length ? result[0].observe() : of$(undefined))),
+    );
+};
+
+// Emits the other user of a direct message channel, or undefined for any other channel type.
+export const observeDmTeammate = (database: Database, currentUserId: Observable<string>, channel: Observable<ChannelModel | undefined>): Observable<UserModel | undefined> => {
+    return currentUserId.pipe(
+        combineLatestWith(channel),
+        switchMap(([userId, c]) => {
+            if (c?.type === General.DM_CHANNEL) {
+                const teammateId = getUserIdFromChannelName(userId, c.name);
+                return observeUser(database, teammateId);
+            }
+
+            return of$(undefined);
+        }),
     );
 };
 
@@ -70,6 +86,12 @@ export const queryAllUsers = (database: Database) => {
 
 export const queryUsersById = (database: Database, userIds: string[]) => {
     return database.get<UserModel>(USER).query(Q.where('id', Q.oneOf(userIds)));
+};
+
+export const queryUsersWithScheduledAbsence = (database: Database) => {
+    return database.get<UserModel>(USER).query(
+        Q.where('scheduled_absence', Q.notEq(null)),
+    );
 };
 
 export const queryUsersByUsername = (database: Database, usernames: string[]) => {

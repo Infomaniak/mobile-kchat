@@ -131,9 +131,19 @@ type UserCustomStatus = {
     text?: string;
     expires_at?: string;
     duration?: CustomStatusDuration;
+    scheduled_absence?: boolean;
 };
 
 type CustomStatusDuration = '' | 'thirty_minutes' | 'one_hour' | 'four_hours' | 'today' | 'this_week' | 'date_and_time';
+
+type ScheduledAbsence = {
+
+    /** epoch milliseconds */
+    start: number;
+
+    /** epoch milliseconds */
+    end: number;
+};
 
 type SearchUserOptions = {
 	team_id?: string;
