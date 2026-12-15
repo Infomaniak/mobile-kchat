@@ -11,6 +11,8 @@ export function useMailAddressInfos(serverUrl: string, email: string, recipient:
     const [infos, setInfos] = useState<MailAddressInfos | null>(null);
 
     useEffect(() => {
+        setInfos(null);
+
         if (!enabled || !email) {
             return undefined;
         }

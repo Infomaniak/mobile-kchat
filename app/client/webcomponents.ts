@@ -91,7 +91,7 @@ function toProxiedUrl(baseUrl: string, url: string): string {
 }
 
 export async function fetchMailAddressInfos(serverUrl: string, email: string, recipient: string, token: string): Promise<MailAddressInfos | null> {
-    const cacheKey = `${email}|${recipient}`;
+    const cacheKey = `${getWebComponentsBaseUrl(serverUrl)}|${email}|${recipient}`;
     const cached = addressInfosCache.get(cacheKey);
     if (cached) {
         return cached;
@@ -122,7 +122,7 @@ export async function fetchMailAddressInfos(serverUrl: string, email: string, re
     }
 
     const asString = (value: unknown) => (typeof value === 'string' ? value : '');
-    const proxyBase = `${new URL(baseUrl).origin}/api/web-components/1/proxy_ws`;
+    const proxyBase = `${baseUrl}/proxy_ws`;
     const infos: MailAddressInfos = {
         bimiUrl: toProxiedUrl(proxyBase, asString(data?.bimi_url)),
         avatar: toProxiedUrl(proxyBase, asString(data?.avatar)),
