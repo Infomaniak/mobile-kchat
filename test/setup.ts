@@ -147,6 +147,15 @@ jest.mock('@nozbe/watermelondb/react/withObservables/garbageCollector', () => {
 /* eslint-disable no-console */
 jest.mock('@database/manager');
 
+jest.mock('@managers/matomo', () => ({
+    matomo: {
+        trackAppStart: jest.fn(),
+        trackEvent: jest.fn(),
+        trackScreenView: jest.fn(),
+        trackAction: jest.fn(),
+    },
+}));
+
 jest.doMock('react-native', () => {
     const {
         AppState: RNAppState,

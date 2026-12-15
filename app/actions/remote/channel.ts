@@ -13,6 +13,7 @@ import DatabaseManager from '@database/manager';
 import {privateChannelJoinPrompt} from '@helpers/api/channel';
 import {getTeammateNameDisplaySetting} from '@helpers/api/preference';
 import AppsManager from '@managers/apps_manager';
+import {matomo} from '@managers/matomo';
 import NetworkManager from '@managers/network_manager';
 import {getActiveServer} from '@queries/app/servers';
 import {prepareMyChannelsForTeam, getChannelById, getChannelByName, getMyChannel, getChannelInfo, queryMyChannelSettingsByIds, getMembersCountByChannelsId, deleteChannelMembership, queryChannelsById} from '@queries/servers/channel';
@@ -20,7 +21,7 @@ import {queryDisplayNamePreferences} from '@queries/servers/preference';
 import {getCommonSystemValues, getConfig, getCurrentChannelId, getCurrentTeamId, getCurrentUserId, getLicense, setCurrentChannelId, setCurrentTeamAndChannelId} from '@queries/servers/system';
 import {getNthLastChannelFromTeam, getMyTeamById, getTeamByName, queryMyTeams, removeChannelFromTeamHistory, getTeamById} from '@queries/servers/team';
 import {getIsCRTEnabled} from '@queries/servers/thread';
-import {getCurrentUser} from '@queries/servers/user';
+import {getCurrentUser, getUserById} from '@queries/servers/user';
 import {dismissAllModalsAndPopToRoot} from '@screens/navigation';
 import EphemeralStore from '@store/ephemeral_store';
 import {setTeamLoading} from '@store/team_load_store';
@@ -30,7 +31,7 @@ import {isTablet} from '@utils/helpers';
 import {logDebug, logError, logInfo, logWarning} from '@utils/log';
 import {captureException} from '@utils/sentry';
 import {showMuteChannelSnackbar} from '@utils/snack_bar';
-import {displayGroupMessageName, displayUsername} from '@utils/user';
+import {displayGroupMessageName, displayUsername, getUserIdFromChannelName} from '@utils/user';
 
 import {fetchGroupsForChannelIfConstrained} from './groups';
 import {openChannelIfNeeded, savePreference} from './preference';
@@ -1315,12 +1316,45 @@ export const updateChannelNotifyProps = async (serverUrl: string, channelId: str
     }
 };
 
+const MAIL_BOT_USERNAME = 'mail';
+const MAIL_BOT_MUTE_EVENT = 'kchat_mail_bot_mute';
+
+const trackMailBotMute = async (serverUrl: string, channelId: string, markUnread: string) => {
+    if (markUnread !== 'mention') {
+        logDebug('trackMailBotMute: not a mute, skipping');
+        return;
+    }
+
+    try {
+        const {database} = DatabaseManager.getServerDatabaseAndOperator(serverUrl);
+        const channel = await getChannelById(database, channelId);
+        if (channel?.type !== General.DM_CHANNEL) {
+            logDebug('trackMailBotMute: channel is not a DM, skipping');
+            return;
+        }
+
+        const currentUserId = await getCurrentUserId(database);
+        const teammateId = getUserIdFromChannelName(currentUserId, channel.name);
+        const teammate = await getUserById(database, teammateId);
+        if (!teammate || teammate.username !== MAIL_BOT_USERNAME) {
+            logDebug('trackMailBotMute: DM teammate is not the mail bot, skipping');
+            return;
+        }
+
+        matomo.trackEvent({category: 'ui', action: MAIL_BOT_MUTE_EVENT});
+    } catch (error) {
+        logDebug('error on trackMailBotMute', getFullErrorMessage(error));
+    }
+};
+
 export const toggleMuteChannel = async (serverUrl: string, channelId: string, showSnackBar = false) => {
     try {
         const {database} = DatabaseManager.getServerDatabaseAndOperator(serverUrl);
         const channelSettings = await queryMyChannelSettingsByIds(database, [channelId]).fetch();
         const myChannelSetting = channelSettings?.[0];
         const mark_unread = myChannelSetting.notifyProps?.mark_unread === 'mention' ? 'all' : 'mention';
+
+        trackMailBotMute(serverUrl, channelId, mark_unread);
 
         const notifyProps: Partial<ChannelNotifyProps> = {...myChannelSetting.notifyProps, mark_unread};
         await updateChannelNotifyProps(serverUrl, channelId, notifyProps);

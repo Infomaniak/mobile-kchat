@@ -36,6 +36,7 @@ export const PostTypes = {
     SYSTEM_AUTO_RESPONDER: 'system_auto_responder',
     CUSTOM_CALLS: 'custom_call',
     CUSTOM_CALLS_RECORDING: 'custom_calls_recording',
+    MAIL_FORWARD: 'mail_forward',
 
     SLACK_ATTACHMENT: 'slack_attachment',
 

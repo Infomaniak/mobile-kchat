@@ -72,6 +72,10 @@ export function isMailAttachmentMessage(post: PostModel | Post): boolean {
     return Boolean(post.type && post.type === (Post.POST_TYPES.MAIL_ATTACHMENT) && post.props && 'mail_attachment' in post.props);
 }
 
+export function isMailForwardMessage(post: PostModel | Post): boolean {
+    return Boolean(post.type && post.type === (Post.POST_TYPES.MAIL_FORWARD) && post.props && 'mail_forward' in post.props);
+}
+
 export function fromAutoResponder(post: PostModel): boolean {
     return Boolean(post.type && (post.type === Post.POST_TYPES.SYSTEM_AUTO_RESPONDER));
 }

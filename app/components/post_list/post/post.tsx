@@ -34,6 +34,7 @@ import {
     fromAutoResponder,
     isFromWebhook,
     isMailAttachmentMessage,
+    isMailForwardMessage,
     isPostFailed,
     isPostPendingOrFailed,
     isSystemMessage,
@@ -46,6 +47,8 @@ import Avatar from './avatar';
 import Body from './body';
 import Footer from './footer';
 import Header from './header';
+import MailForwardPost from './mail_forward_post';
+import {extractMailForwardData} from './mail_forward_post/mail_forward_post';
 import PreHeader from './pre_header';
 import ShimmerAnimation from './shimmer_animation';
 import SystemMessage from './system_message';
@@ -184,6 +187,8 @@ const Post = ({
     const isFailed = isPostFailed(post);
     const isSystemPost = isSystemMessage(post);
     const isMailAttachment = isMailAttachmentMessage(post);
+    const isMailForward = isMailForwardMessage(post);
+    const mailForwardData = isMailForward ? extractMailForwardData(post) : null;
     const isCallsPost = isCallsCustomMessage(post);
     const hasBeenDeleted = (post.deleteAt !== 0);
     const isWebHook = isFromWebhook(post);
@@ -474,6 +479,8 @@ const Post = ({
                 />
             </Fragment>
         );
+    } else if (isMailForward && mailForwardData && !hasBeenDeleted) {
+        body = <MailForwardPost post={post}/>;
     } else if (isCallsPost && !hasBeenDeleted) {
         body = <IkCallsCustomMessage post={post}/>;
 

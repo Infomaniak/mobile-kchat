@@ -35,7 +35,8 @@ type PostType = PostTypesUserCreatable
     | PostTypes.VOICE_MESSAGE
     | 'custom_run_update'
     | 'custom_llmbot'
-    | 'custom_llm_postback';
+    | 'custom_llm_postback'
+    | 'mail_forward';
 
 type PostEmbedType = 'image' | 'message_attachment' | 'opengraph' | 'permalink';
 

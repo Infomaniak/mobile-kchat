@@ -65,3 +65,63 @@ export async function sendFeedbackReport(params: SendFeedbackClientParams) {
         throw new Error('Invalid response from server');
     }
 }
+
+export type MailAddressInfos = {
+    bimiUrl: string;
+    avatar: string;
+    isExternal: boolean;
+}
+
+const addressInfosCache = new Map<string, MailAddressInfos>();
+
+function getWebComponentsBaseUrl(serverUrl: string): string {
+    if (serverUrl.includes('.preprod.dev.infomaniak.ch')) {
+        return 'https://welcome.preprod.dev.infomaniak.ch/api/web-components/1';
+    }
+
+    return BASE_URL;
+}
+
+export async function fetchMailAddressInfos(serverUrl: string, email: string, recipient: string, token: string): Promise<MailAddressInfos | null> {
+    const cacheKey = `${email}|${recipient}`;
+    const cached = addressInfosCache.get(cacheKey);
+    if (cached) {
+        return cached;
+    }
+
+    const url = `${getWebComponentsBaseUrl(serverUrl)}/proxy_ws/api/mail/address-infos?email=${encodeURIComponent(email)}&recipient=${encodeURIComponent(recipient)}`;
+
+    let data: Record<string, unknown> | undefined;
+    try {
+        const response = await fetch(url, {
+            headers: {
+                Authorization: `Bearer ${token}`,
+                'X-Requested-With': 'XMLHttpRequest',
+            },
+        });
+
+        if (!response.ok) {
+            const bodyText = await response.text();
+            logError(`[WebComponentsClient] address-infos HTTP ${response.status}: ${bodyText.slice(0, 200) || response.statusText}`);
+            return null;
+        }
+
+        data = (await response.json())?.data as Record<string, unknown> | undefined;
+    } catch (error) {
+        logError('[WebComponentsClient] address-infos request failed:', error);
+        return null;
+    }
+
+    const asString = (value: unknown) => (typeof value === 'string' ? value : '');
+    const infos: MailAddressInfos = {
+        bimiUrl: asString(data?.bimi_url),
+        avatar: asString(data?.avatar),
+        isExternal: data?.is_external === true,
+    };
+
+    if (infos.bimiUrl || infos.avatar || infos.isExternal) {
+        addressInfosCache.set(cacheKey, infos);
+    }
+
+    return infos;
+}

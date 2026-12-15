@@ -128,6 +128,7 @@ interface ClientConfig {
     FeatureFlagEnableVoiceMessages?: string;
     FeatureFlagCustomProfileAttributes?: string;
     FeatureFlagInteractiveDialogAppsForm?: string;
+    FeatureFlagMailAlertsEnabled?: string;
     ForgotPasswordLink?: string;
     GfycatApiKey: string;
     GfycatApiSecret: string;

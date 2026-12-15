@@ -1593,5 +1593,11 @@
   "video.normal": "Normal",
   "video.playback_speed": "Wiedergabegeschwindigkeit",
   "your.servers": "Deine Organisationen",
-  "your.teams": "Deine Teams"
+  "your.teams": "Deine Teams",
+  "mail_forward_post.header": "Neue E-Mail empfangen von einer {ruleLink}",
+  "mail_forward_post.open_in_mail": "In Mail öffnen",
+  "mail_forward_post.rule": "Regel",
+  "mail_forward_post.unknown_sender": "Unbekannt",
+  "mail_forward_post.no_subject": "Kein Betreff",
+  "mail_forward_post.external_badge": "Extern"
 }

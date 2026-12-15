@@ -1352,5 +1352,11 @@
   "video.normal": "Normale",
   "video.playback_speed": "Velocità di riproduzione",
   "your.servers": "Le tue organizzazioni",
-  "your.teams": "I tuoi team"
+  "your.teams": "I tuoi team",
+  "mail_forward_post.header": "Nuova mail ricevuta da una {ruleLink}",
+  "mail_forward_post.open_in_mail": "Apri in Mail",
+  "mail_forward_post.rule": "regola",
+  "mail_forward_post.unknown_sender": "Sconosciuto",
+  "mail_forward_post.no_subject": "Nessun oggetto",
+  "mail_forward_post.external_badge": "Esterno"
 }
