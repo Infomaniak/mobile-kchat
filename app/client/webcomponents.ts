@@ -82,6 +82,14 @@ function getWebComponentsBaseUrl(serverUrl: string): string {
     return BASE_URL;
 }
 
+function toProxiedUrl(baseUrl: string, url: string): string {
+    if (!url || !url.startsWith('/') || url.startsWith('//')) {
+        return url;
+    }
+
+    return `${baseUrl}${url}`;
+}
+
 export async function fetchMailAddressInfos(serverUrl: string, email: string, recipient: string, token: string): Promise<MailAddressInfos | null> {
     const cacheKey = `${email}|${recipient}`;
     const cached = addressInfosCache.get(cacheKey);
@@ -89,7 +97,8 @@ export async function fetchMailAddressInfos(serverUrl: string, email: string, re
         return cached;
     }
 
-    const url = `${getWebComponentsBaseUrl(serverUrl)}/proxy_ws/api/mail/address-infos?email=${encodeURIComponent(email)}&recipient=${encodeURIComponent(recipient)}`;
+    const baseUrl = getWebComponentsBaseUrl(serverUrl);
+    const url = `${baseUrl}/proxy_ws/api/mail/address-infos?email=${encodeURIComponent(email)}&recipient=${encodeURIComponent(recipient)}`;
 
     let data: Record<string, unknown> | undefined;
     try {
@@ -113,9 +122,10 @@ export async function fetchMailAddressInfos(serverUrl: string, email: string, re
     }
 
     const asString = (value: unknown) => (typeof value === 'string' ? value : '');
+    const wcOrigin = new URL(baseUrl).origin;
     const infos: MailAddressInfos = {
-        bimiUrl: asString(data?.bimi_url),
-        avatar: asString(data?.avatar),
+        bimiUrl: toProxiedUrl(wcOrigin, asString(data?.bimi_url)),
+        avatar: toProxiedUrl(wcOrigin, asString(data?.avatar)),
         isExternal: data?.is_external === true,
     };
 
