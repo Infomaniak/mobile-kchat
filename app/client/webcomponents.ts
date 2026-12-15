@@ -122,10 +122,10 @@ export async function fetchMailAddressInfos(serverUrl: string, email: string, re
     }
 
     const asString = (value: unknown) => (typeof value === 'string' ? value : '');
-    const wcOrigin = new URL(baseUrl).origin;
+    const proxyBase = `${new URL(baseUrl).origin}/api/web-components/1/proxy_ws`;
     const infos: MailAddressInfos = {
-        bimiUrl: toProxiedUrl(wcOrigin, asString(data?.bimi_url)),
-        avatar: toProxiedUrl(wcOrigin, asString(data?.avatar)),
+        bimiUrl: toProxiedUrl(proxyBase, asString(data?.bimi_url)),
+        avatar: toProxiedUrl(proxyBase, asString(data?.avatar)),
         isExternal: data?.is_external === true,
     };
 
