@@ -7,7 +7,8 @@ import React from 'react';
 import {renderWithIntlAndTheme} from '@test/intl-test-helper';
 import {tryOpenURL} from '@utils/url';
 
-import MailForwardPost, {extractMailForwardData, type MailForwardData} from './mail_forward_post';
+import MailForwardPost from './mail_forward_post';
+import {extractMailForwardData, type MailForwardData} from './parse_mail_forward';
 
 import type PostModel from '@typings/database/models/servers/post';
 import type UserModel from '@typings/database/models/servers/user';

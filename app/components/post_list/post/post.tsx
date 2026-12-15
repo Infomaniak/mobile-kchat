@@ -48,7 +48,7 @@ import Body from './body';
 import Footer from './footer';
 import Header from './header';
 import MailForwardPost from './mail_forward_post';
-import {extractMailForwardData} from './mail_forward_post/mail_forward_post';
+import {extractMailForwardData} from './mail_forward_post/parse_mail_forward';
 import PreHeader from './pre_header';
 import ShimmerAnimation from './shimmer_animation';
 import SystemMessage from './system_message';
