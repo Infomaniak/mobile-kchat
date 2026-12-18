@@ -331,6 +331,10 @@ type SyncThreadOptions = {
     groupLabel?: RequestGroupLabel;
 }
 
+// RM-625222: a sync watermark further in the future than this can only come from a
+// clock-skewed last_viewed_at absorbed by an older version; it triggers the repair path.
+const WATERMARK_FUTURE_TOLERANCE = 60 * 60 * 1000;
+
 export const syncTeamThreads = async (
     serverUrl: string,
     teamId: string,
@@ -349,6 +353,13 @@ export const syncTeamThreads = async (
 
         const threads: Thread[] = [];
 
+        // RM-625222: a watermark in the future means an older version absorbed a clock-skewed
+        // last_viewed_at (markThreadAsRead sends Date.now()); the incremental window would miss
+        // everything until real time catches up. Tolerance keeps devices with a slightly behind
+        // clock out of the repair path. Repair: full first-sync re-sync, then a background rescan
+        // covers threads outside the latest page.
+        const poisonedWatermark = Boolean(syncData?.latest) && (syncData?.latest ?? 0) > Date.now() + WATERMARK_FUTURE_TOLERANCE;
+
         /**
          * If Syncing for the first time,
          *     - Get all unread threads to show the right badges
@@ -356,7 +367,7 @@ export const syncTeamThreads = async (
          * Else
          *     - Get all threads since last sync
          */
-        if (!syncData || !syncData?.latest) {
+        if (!syncData || !syncData?.latest || poisonedWatermark) {
             const [allUnreadThreads, latestThreads] = await Promise.all([
                 fetchThreads(
                     serverUrl,
@@ -382,8 +393,20 @@ export const syncTeamThreads = async (
             if (latestThreads.threads?.length) {
                 // We are fetching the threads for the first time. We get "latest" and "earliest" values.
                 // At this point we may receive threads without replies, so we also check the post.create_at timestamp.
-                const {earliestThread, latestThread} = getThreadsListEdges(latestThreads.threads);
-                syncDataUpdate.latest = Math.max(latestThread.last_viewed_at, latestThread.last_reply_at, latestThread.post.create_at);
+                const {earliestThread} = getThreadsListEdges(latestThreads.threads);
+
+                // RM-625222: the watermark only absorbs server-issued timestamps — last_viewed_at is
+                // client-supplied (markThreadAsRead sends Date.now()) and can sit in the future on
+                // clock-skewed devices. Max over every thread so one skewed edge cannot freeze it,
+                // clamped to device now: a server clock ahead of the device would otherwise keep the
+                // row poisoned forever. Undershooting only re-processes an overlap window.
+                syncDataUpdate.latest = Math.min(
+                    latestThreads.threads.reduce(
+                        (acc, t) => Math.max(acc, t.last_reply_at || 0, t.post.create_at || 0),
+                        0,
+                    ),
+                    Date.now(),
+                );
                 syncDataUpdate.earliest = earliestThread.last_reply_at || earliestThread.post.create_at;
 
                 threads.push(...latestThreads.threads);
@@ -418,9 +441,18 @@ export const syncTeamThreads = async (
             }
             if (allNewThreads.threads?.length) {
                 // As we are syncing, we get all new threads and we will update the "latest" value.
-                const {latestThread} = getThreadsListEdges(allNewThreads.threads);
-                const latestDate = Math.max(latestThread.last_reply_at, latestThread.last_viewed_at, latestThread.post.create_at);
-                syncDataUpdate.latest = Math.max(syncData.latest, latestDate);
+                // RM-625222: see the first-sync branch — the watermark absorbs server-issued
+                // timestamps only, max over every thread so one skewed edge cannot freeze it.
+                const latestDate = allNewThreads.threads.reduce(
+                    (acc, t) => Math.max(acc, t.last_reply_at || 0, t.post.create_at || 0),
+                    0,
+                );
+                const next = Math.max(syncData.latest, latestDate);
+
+                // Clamp only past the repair trigger: syncData.latest cannot sit more than the
+                // tolerance in the future here, so devices <=1h behind keep tracking server time
+                // tightly instead of re-processing an offset-sized overlap on every sync.
+                syncDataUpdate.latest = next > Date.now() + WATERMARK_FUTURE_TOLERANCE ? Date.now() : next;
 
                 threads.push(...allNewThreads.threads);
             }
@@ -442,24 +474,45 @@ export const syncTeamThreads = async (
             if (threadModels?.length) {
                 models.push(...threadModels);
             }
+        }
 
-            if (syncDataUpdate.earliest || syncDataUpdate.latest) {
-                const {models: updateModels} = await updateTeamThreadsSync(serverUrl, syncDataUpdate, true);
-                if (updateModels?.length) {
-                    models.push(...updateModels);
-                }
+        if (poisonedWatermark && !syncDataUpdate.latest) {
+            // Without a latest the transformer keeps the stored poisoned value and the repair loops.
+            // Persist a deliberately full-window watermark rather than device-now: on a device whose
+            // clock still runs ahead of the server, device-now sits in the server's future and the
+            // since window would hide newly followed threads until real time catches up. 1 is truthy
+            // for the transformer and can never re-trigger the poison check.
+            syncDataUpdate.latest = 1;
+        }
+        if (syncDataUpdate.earliest || syncDataUpdate.latest || poisonedWatermark) {
+            // RM-625222: a poisoned repair persists its sanitized watermark even when the pages came
+            // back empty, so the repair converges instead of looping full pulls.
+            if (poisonedWatermark) {
+                logDebug('syncTeamThreads: repairing poisoned threads watermark', teamId, syncDataUpdate);
             }
+            const {models: updateModels} = await updateTeamThreadsSync(serverUrl, syncDataUpdate, true);
+            if (updateModels?.length) {
+                models.push(...updateModels);
+            }
+        }
 
-            if (!fetchOnly && models?.length) {
-                try {
-                    await operator.batchRecords(models, 'syncTeamThreads');
-                } catch (err) {
-                    if (__DEV__) {
-                        throw err;
-                    }
-                    return {error: err};
+        if (!fetchOnly && models?.length) {
+            try {
+                await operator.batchRecords(models, 'syncTeamThreads');
+            } catch (err) {
+                if (__DEV__) {
+                    throw err;
                 }
+                return {error: err};
             }
+        }
+
+        if (poisonedWatermark) {
+            // RM-625222: the clean watermark only covers the latest page; a background rescan
+            // re-applies every followed thread so data missed during the poisoned window is
+            // restored. Fired regardless of fetchOnly: the app-entry sync may be the repair
+            // trigger, and skipping it there would leave the missed window permanently stale.
+            rescanTeamThreads(serverUrl, teamId, {excludeDirect, groupLabel});
         }
         return {error: false, models};
     } catch (error) {

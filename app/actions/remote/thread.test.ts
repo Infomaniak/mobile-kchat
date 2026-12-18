@@ -3,11 +3,12 @@
 
 import {waitFor} from '@testing-library/react-native';
 
-import {deleteThread, processReceivedThreads} from '@actions/local/thread';
+import {deleteThread, processReceivedThreads, updateTeamThreadsSync} from '@actions/local/thread';
 import {ActionType} from '@constants';
 import {MM_TABLES, SYSTEM_IDENTIFIERS} from '@constants/database';
 import DatabaseManager from '@database/manager';
 import NetworkManager from '@managers/network_manager';
+import {getTeamThreadsSyncData} from '@queries/servers/thread';
 import TestHelper from '@test/test_helper';
 
 import {
@@ -213,6 +214,141 @@ describe('get threads', () => {
         expect(allThreadsCalls.length).toBeGreaterThan(0);
         for (const call of allThreadsCalls) {
             expect(call[7]).toBeGreaterThan(0);
+        }
+    });
+
+    it('syncTeamThreads - never advances the watermark into the future on a clock-skewed last_viewed_at [RM-625222]', async () => {
+        await operator.handleSystem({systems: [{id: SYSTEM_IDENTIFIERS.CURRENT_USER_ID, value: user1.id}], prepareRecordsOnly: false});
+        await operator.handleUsers({users: [user1], prepareRecordsOnly: false});
+
+        // A device clock running ahead pushed a future last_viewed_at through markThreadAsRead;
+        // the server returns it and the watermark must not absorb it. Both fetches of the first
+        // sync return the skewed thread (the watermark comes from the latest fetch).
+        const skewedViewedAt = Date.now() + (2 * 24 * 60 * 60 * 1000);
+        const skewedThreads = [{...thread1, last_viewed_at: skewedViewedAt} as ThreadWithLastFetchedAt];
+        const defaultImpl = getThreadsMock.getMockImplementation();
+        getThreadsMock.mockImplementation(() => Promise.resolve({
+            threads: skewedThreads,
+            total: 1,
+            total_unread_mentions: 0,
+            total_unread_threads: 0,
+        }));
+
+        try {
+            const first = await syncTeamThreads(serverUrl, team.id);
+            expect(first.error).toBeFalsy();
+        } finally {
+            getThreadsMock.mockImplementation(defaultImpl);
+        }
+
+        const {database} = DatabaseManager.getServerDatabaseAndOperator(serverUrl);
+        const syncRow = await getTeamThreadsSyncData(database, team.id);
+
+        // max(last_reply_at=1, post.create_at=1) of the skewed thread, never its future last_viewed_at
+        expect(syncRow?.latest).toBe(1);
+        getThreadsMock.mockClear();
+        const second = await syncTeamThreads(serverUrl, team.id);
+        expect(second.error).toBeFalsy();
+        const sinceCalls = getThreadsMock.mock.calls.filter((call) => call[7] !== undefined);
+        expect(sinceCalls.length).toBeGreaterThan(0);
+        for (const call of sinceCalls) {
+            expect(call[7]).toBeLessThanOrEqual(Date.now());
+        }
+    });
+
+    it('syncTeamThreads - advances the watermark to the newest real reply even when a skewed thread wins the response [RM-625222]', async () => {
+        await operator.handleSystem({systems: [{id: SYSTEM_IDENTIFIERS.CURRENT_USER_ID, value: user1.id}], prepareRecordsOnly: false});
+        await operator.handleUsers({users: [user1], prepareRecordsOnly: false});
+
+        // First sync populates the sync data so the next sync takes the incremental path
+        const first = await syncTeamThreads(serverUrl, team.id);
+        expect(first.error).toBeFalsy();
+
+        // The incremental response mixes a thread carrying a future last_viewed_at with a
+        // thread whose last_reply_at is genuinely newer; the watermark must follow the real one
+        const skewedViewedAt = Date.now() + (2 * 24 * 60 * 60 * 1000);
+        const newerReplyAt = Date.now() - 1000;
+        const defaultGetThreadsImpl = getThreadsMock.getMockImplementation();
+        getThreadsMock.mockImplementation(() => Promise.resolve({
+            threads: [
+                {...thread1, last_viewed_at: skewedViewedAt, last_reply_at: 1} as ThreadWithLastFetchedAt,
+                {...thread1, id: 'postid2', post: {...thread1.post, id: 'postid2'}, last_reply_at: newerReplyAt} as ThreadWithLastFetchedAt,
+            ],
+            total: 2,
+            total_unread_mentions: 0,
+            total_unread_threads: 0,
+        }));
+
+        try {
+            const result = await syncTeamThreads(serverUrl, team.id);
+            expect(result.error).toBeFalsy();
+
+            const {database} = DatabaseManager.getServerDatabaseAndOperator(serverUrl);
+            const syncRow = await getTeamThreadsSyncData(database, team.id);
+            expect(syncRow?.latest).toBe(newerReplyAt);
+        } finally {
+            getThreadsMock.mockImplementation(defaultGetThreadsImpl);
+        }
+    });
+
+    it('syncTeamThreads - repairs a poisoned watermark stored by an older version [RM-625222]', async () => {
+        await operator.handleSystem({systems: [{id: SYSTEM_IDENTIFIERS.CURRENT_USER_ID, value: user1.id}], prepareRecordsOnly: false});
+        await operator.handleUsers({users: [user1], prepareRecordsOnly: false});
+
+        // An old version absorbed a future last_viewed_at; the row is stored poisoned
+        const poisonedLatest = Date.now() + (2 * 24 * 60 * 60 * 1000);
+        await updateTeamThreadsSync(serverUrl, {id: team.id, latest: poisonedLatest, earliest: 1}, false);
+        const seededRow = await getTeamThreadsSyncData((await DatabaseManager.getServerDatabaseAndOperator(serverUrl)).database, team.id);
+        expect(seededRow?.latest).toBe(poisonedLatest);
+
+        // The repair path re-syncs like a first sync: no incremental since window
+        const result = await syncTeamThreads(serverUrl, team.id);
+        expect(result.error).toBeFalsy();
+        const sinceCalls = getThreadsMock.mock.calls.filter((call) => call[7] !== undefined);
+        expect(sinceCalls.length).toBe(0);
+
+        // The stored watermark is back to the server-issued value, far from the poisoned one
+        const {database} = DatabaseManager.getServerDatabaseAndOperator(serverUrl);
+        const syncRow = await getTeamThreadsSyncData(database, team.id);
+        expect(syncRow?.latest).toBe(1);
+
+        // The repair fires a background full rescan (deleted, no since) to re-apply the missed window
+        await waitFor(() => {
+            const rescanCalls = getThreadsMock.mock.calls.filter((call) => call[5] === true && call[7] === undefined);
+            expect(rescanCalls.length).toBeGreaterThanOrEqual(1);
+        });
+    });
+
+    it('syncTeamThreads - converges a poisoned watermark even when the pages come back empty [RM-625222]', async () => {
+        await operator.handleSystem({systems: [{id: SYSTEM_IDENTIFIERS.CURRENT_USER_ID, value: user1.id}], prepareRecordsOnly: false});
+        await operator.handleUsers({users: [user1], prepareRecordsOnly: false});
+
+        const poisonedLatest = Date.now() + (2 * 24 * 60 * 60 * 1000);
+        await updateTeamThreadsSync(serverUrl, {id: team.id, latest: poisonedLatest, earliest: 1}, false);
+
+        // No followed threads left in the team: both first-sync pages come back empty. The empty
+        // mock stays up for the whole test so the fire-and-forget rescan of sync 1 stays a no-op
+        // and cannot race the second sync's writes.
+        const defaultImpl = getThreadsMock.getMockImplementation();
+        getThreadsMock.mockImplementation(() => Promise.resolve({threads: [], total: 0, total_unread_mentions: 0, total_unread_threads: 0}));
+        try {
+            const first = await syncTeamThreads(serverUrl, team.id);
+            expect(first.error).toBeFalsy();
+
+            // The transformer keeps the stored value for a falsy latest, so the repair must write an
+            // explicit full-window watermark (1); otherwise the team loops full pulls forever
+            const {database} = DatabaseManager.getServerDatabaseAndOperator(serverUrl);
+            const syncRow = await getTeamThreadsSyncData(database, team.id);
+            expect(syncRow?.latest).toBe(1);
+
+            // The next sync is incremental again: the repair converged
+            getThreadsMock.mockClear();
+            const second = await syncTeamThreads(serverUrl, team.id);
+            expect(second.error).toBeFalsy();
+            const sinceCalls = getThreadsMock.mock.calls.filter((call) => call[7] !== undefined);
+            expect(sinceCalls.length).toBeGreaterThan(0);
+        } finally {
+            getThreadsMock.mockImplementation(defaultImpl);
         }
     });
 

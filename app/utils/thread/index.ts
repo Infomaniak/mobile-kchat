@@ -33,10 +33,11 @@ export function processIsCRTEnabled(preferences: PreferenceModel[]|PreferenceTyp
 }
 
 export const getThreadsListEdges = (threads: Thread[]) => {
-    // Sort a clone of 'threads' array by last_reply_at
+    // RM-625222: sort on server-issued timestamps only. A client-supplied last_viewed_at running in
+    // the future displaces the real oldest thread and skews both edges (watermark and before-cursor).
     const sortedThreads = [...threads].sort((a, b) => {
-        const aDate = Math.max(a.last_reply_at, a.last_viewed_at, a.post.create_at);
-        const bDate = Math.max(b.last_reply_at, b.last_viewed_at, b.post.create_at);
+        const aDate = Math.max(a.last_reply_at || 0, a.post.create_at || 0);
+        const bDate = Math.max(b.last_reply_at || 0, b.post.create_at || 0);
         return aDate - bDate;
     });
 
